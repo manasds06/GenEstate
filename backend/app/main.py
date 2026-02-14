@@ -1,0 +1,154 @@
+"""
+GenEstate Backend - Main Application Entry Point
+
+A professional Real Estate SaaS platform empowering realtors with:
+- AI Virtual Staging (Nano Banana)
+- AI Description Generator (Gemini Pro)
+- Comparative Market Analysis (CMA)
+- Market Trends Dashboard
+"""
+
+import logging
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from app.config import get_settings
+from app.database import init_db, close_db
+from app.routers import knowledge as knowledge_router
+
+
+# -----------------------------------------------------------------------------
+# Logging Configuration
+# -----------------------------------------------------------------------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger("genestate")
+
+# Load settings
+settings = get_settings()
+
+
+# -----------------------------------------------------------------------------
+# Pydantic Response Models
+# -----------------------------------------------------------------------------
+class HealthResponse(BaseModel):
+    """Health check response model."""
+    status: str
+    timestamp: str
+    version: str
+
+
+class ErrorResponse(BaseModel):
+    """Standard error response model."""
+    detail: str
+    status_code: int
+
+
+# -----------------------------------------------------------------------------
+# Application Lifespan
+# -----------------------------------------------------------------------------
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Application lifespan handler for startup and shutdown events.
+    """
+    # Startup
+    logger.info("🚀 GenEstate API starting up...")
+    logger.info(f"📦 Environment: {settings.APP_ENV}")
+    await init_db()
+    logger.info("✅ Database initialized")
+    yield
+    # Shutdown
+    await close_db()
+    logger.info("🛑 GenEstate API shutting down...")
+
+
+# -----------------------------------------------------------------------------
+# FastAPI Application
+# -----------------------------------------------------------------------------
+app = FastAPI(
+    title=settings.APP_NAME,
+    description="Real Estate SaaS Platform API - Empowering Realtors with AI",
+    version=settings.APP_VERSION,
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+)
+
+
+# -----------------------------------------------------------------------------
+# CORS Middleware
+# -----------------------------------------------------------------------------
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# -----------------------------------------------------------------------------
+# Register Routers
+# -----------------------------------------------------------------------------
+app.include_router(knowledge_router.router)
+
+
+# -----------------------------------------------------------------------------
+# Health Check Endpoint
+# -----------------------------------------------------------------------------
+@app.get(
+    "/health",
+    response_model=HealthResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["System"],
+    summary="Health Check",
+    description="Returns the health status of the API service.",
+)
+async def health_check() -> HealthResponse:
+    """
+    Health check endpoint for monitoring and container orchestration.
+    
+    Returns:
+        HealthResponse: Current health status with timestamp and version.
+    """
+    try:
+        return HealthResponse(
+            status="healthy",
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            version="0.1.0",
+        )
+    except Exception as e:
+        logger.error(f"Health check failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Health check failed",
+        )
+
+
+# -----------------------------------------------------------------------------
+# API Version Prefix Router (for future use)
+# -----------------------------------------------------------------------------
+@app.get(
+    "/",
+    status_code=status.HTTP_200_OK,
+    tags=["System"],
+    summary="Root Endpoint",
+)
+async def root():
+    """
+    Root endpoint providing API information.
+    """
+    return {
+        "name": "GenEstate API",
+        "version": "0.1.0",
+        "docs": "/docs",
+        "health": "/health",
+    }

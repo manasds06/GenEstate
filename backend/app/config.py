@@ -1,0 +1,89 @@
+"""
+GenEstate Backend - Application Configuration
+
+Centralized configuration using Pydantic Settings.
+All environment variables are validated at startup.
+"""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """
+    Application settings loaded from environment variables.
+    
+    Pydantic Settings will automatically read from a .env file
+    and validate types at startup — no silent misconfigurations.
+    """
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # -------------------------------------------------------------------------
+    # Application
+    # -------------------------------------------------------------------------
+    APP_NAME: str = "GenEstate API"
+    APP_VERSION: str = "0.1.0"
+    APP_ENV: str = "development"  # development | staging | production
+    DEBUG: bool = True
+
+    # -------------------------------------------------------------------------
+    # Supabase / PostgreSQL
+    # -------------------------------------------------------------------------
+    SUPABASE_URL: str
+    SUPABASE_KEY: str
+    DATABASE_URL: str  # postgresql+asyncpg://user:pass@host:port/dbname
+
+    # -------------------------------------------------------------------------
+    # Google AI
+    # -------------------------------------------------------------------------
+    GOOGLE_API_KEY: str
+    EMBEDDING_MODEL: str = "models/text-embedding-004"
+    EMBEDDING_DIMENSIONS: int = 768
+    GEMINI_MODEL: str = "gemini-2.0-flash"
+
+    # -------------------------------------------------------------------------
+    # RAG Configuration
+    # -------------------------------------------------------------------------
+    RAG_CHUNK_SIZE: int = 500       # tokens per chunk
+    RAG_CHUNK_OVERLAP: int = 50     # overlapping tokens between chunks
+    RAG_TOP_K: int = 5              # default number of results to retrieve
+    RAG_SIMILARITY_THRESHOLD: float = 0.7  # minimum cosine similarity
+
+    # -------------------------------------------------------------------------
+    # Supabase Storage
+    # -------------------------------------------------------------------------
+    SUPABASE_BUCKET_NAME: str = "genestate-assets"
+
+    # -------------------------------------------------------------------------
+    # Stripe (future — not required for development)
+    # -------------------------------------------------------------------------
+    STRIPE_SECRET_KEY: str = ""       # sk_test_... or sk_live_...
+    STRIPE_WEBHOOK_SECRET: str = ""   # whsec_...
+
+    # -------------------------------------------------------------------------
+    # CORS
+    # -------------------------------------------------------------------------
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5173",
+    ]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """
+    Cached settings instance.
+    
+    Using lru_cache ensures we only parse the .env file once.
+    Call get_settings() anywhere to access configuration.
+    """
+    return Settings()
