@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from app.config import get_settings
 from app.database import init_db, close_db
 from app.routers import knowledge as knowledge_router
+from app.routers import generator as generator_router
 
 
 # -----------------------------------------------------------------------------
@@ -99,6 +100,7 @@ app.add_middleware(
 # Register Routers
 # -----------------------------------------------------------------------------
 app.include_router(knowledge_router.router)
+app.include_router(generator_router.router)
 
 
 # -----------------------------------------------------------------------------

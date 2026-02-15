@@ -357,18 +357,22 @@ async def retrieve(
     # Step 2: Build the similarity search query
     # Using pgvector's <=> operator for cosine distance
     # Cosine similarity = 1 - cosine distance
-    query_str = """
+    # Note: We embed the vector literal directly into the SQL string
+    # because asyncpg's parameter binding doesn't support ::vector casts
+    embedding_literal = "[" + ",".join(str(v) for v in query_embedding) + "]"
+
+    query_str = f"""
         SELECT
             id,
             content,
             doc_type,
             metadata,
-            1 - (embedding <=> :embedding::vector) AS similarity
+            1 - (embedding <=> '{embedding_literal}'::vector) AS similarity
         FROM knowledge_documents
         WHERE 1=1
     """
 
-    params: dict = {"embedding": str(query_embedding)}
+    params: dict = {}
 
     # Optional: filter by document type
     if doc_type is not None:
@@ -376,9 +380,9 @@ async def retrieve(
         params["doc_type"] = doc_type.value
 
     # Filter by similarity threshold and order by relevance
-    query_str += """
-        AND 1 - (embedding <=> :embedding::vector) >= :threshold
-        ORDER BY embedding <=> :embedding::vector
+    query_str += f"""
+        AND 1 - (embedding <=> '{embedding_literal}'::vector) >= :threshold
+        ORDER BY embedding <=> '{embedding_literal}'::vector
         LIMIT :limit
     """
     params["threshold"] = threshold

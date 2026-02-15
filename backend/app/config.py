@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     GOOGLE_API_KEY: str
     EMBEDDING_MODEL: str = "models/gemini-embedding-001"
     EMBEDDING_DIMENSIONS: int = 3072
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-2.0-flash-lite"
 
     # -------------------------------------------------------------------------
     # RAG Configuration
@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     RAG_CHUNK_SIZE: int = 500       # tokens per chunk
     RAG_CHUNK_OVERLAP: int = 50     # overlapping tokens between chunks
     RAG_TOP_K: int = 5              # default number of results to retrieve
-    RAG_SIMILARITY_THRESHOLD: float = 0.7  # minimum cosine similarity
+    RAG_SIMILARITY_THRESHOLD: float = 0.3  # minimum cosine similarity
 
     # -------------------------------------------------------------------------
     # Supabase Storage
