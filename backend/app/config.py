@@ -44,8 +44,8 @@ class Settings(BaseSettings):
     # Google AI
     # -------------------------------------------------------------------------
     GOOGLE_API_KEY: str
-    EMBEDDING_MODEL: str = "models/text-embedding-004"
-    EMBEDDING_DIMENSIONS: int = 768
+    EMBEDDING_MODEL: str = "models/gemini-embedding-001"
+    EMBEDDING_DIMENSIONS: int = 3072
     GEMINI_MODEL: str = "gemini-2.0-flash"
 
     # -------------------------------------------------------------------------

@@ -79,9 +79,9 @@ class KnowledgeDocument(Base):
         nullable=False,
     )
 
-    # 768-dim embedding vector (Google text-embedding-004)
+    # 3072-dim embedding vector (Google gemini-embedding-001)
     embedding = mapped_column(
-        Vector(768),
+        Vector(3072),
         nullable=False,
     )
 
