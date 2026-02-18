@@ -21,7 +21,8 @@ import logging
 from dataclasses import dataclass, field
 from enum import Enum
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -31,8 +32,8 @@ from app.services.knowledge_base import retrieve
 logger = logging.getLogger("genestate.rag_pipeline")
 settings = get_settings()
 
-# Configure SDK
-genai.configure(api_key=settings.GOOGLE_API_KEY)
+# Initialize the new google-genai async client
+client = genai.Client(api_key=settings.GOOGLE_API_KEY)
 
 
 # =============================================================================
@@ -250,17 +251,14 @@ async def generate_with_context(
     )
 
     # -------------------------------------------------------------------------
-    # Step 4: Call Gemini Pro with the grounded prompt
+    # Step 4: Call Gemini with the grounded prompt (async)
     # -------------------------------------------------------------------------
     try:
-        model = genai.GenerativeModel(
-            model_name=settings.GEMINI_MODEL,
-            system_instruction=system_prompt,
-        )
-
-        response = model.generate_content(
-            assembled_prompt,
-            generation_config=genai.types.GenerationConfig(
+        response = await client.aio.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=assembled_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
                 temperature=temperature,
                 max_output_tokens=2048,
             ),
@@ -291,7 +289,7 @@ async def generate_with_context(
 
     except Exception as e:
         logger.error(f"Generation failed: {e}")
-        raise RuntimeError(f"Gemini Pro generation failed: {e}")
+        raise RuntimeError(f"Gemini generation failed: {e}")
 
 
 # =============================================================================

@@ -15,7 +15,7 @@ import io
 import logging
 from uuid import UUID
 
-import google.generativeai as genai
+from google import genai
 from pypdf import PdfReader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sqlalchemy import delete, select, text
@@ -27,8 +27,8 @@ from app.models.knowledge import DocType, KnowledgeDocument
 logger = logging.getLogger("genestate.knowledge_base")
 settings = get_settings()
 
-# Configure the Google AI SDK once at module level
-genai.configure(api_key=settings.GOOGLE_API_KEY)
+# Initialize the google-genai client
+client = genai.Client(api_key=settings.GOOGLE_API_KEY)
 
 
 # =============================================================================
@@ -166,12 +166,11 @@ async def embed_text(text: str) -> list[float]:
         RuntimeError: If the embedding API call fails.
     """
     try:
-        result = genai.embed_content(
+        result = await client.aio.models.embed_content(
             model=settings.EMBEDDING_MODEL,
-            content=text,
-            task_type="retrieval_document",
+            contents=text,
         )
-        return result["embedding"]
+        return result.embeddings[0].values
 
     except Exception as e:
         logger.error(f"Embedding failed: {e}")
@@ -193,12 +192,11 @@ async def embed_query(query: str) -> list[float]:
         768-dimensional float vector optimized for retrieval.
     """
     try:
-        result = genai.embed_content(
+        result = await client.aio.models.embed_content(
             model=settings.EMBEDDING_MODEL,
-            content=query,
-            task_type="retrieval_query",
+            contents=query,
         )
-        return result["embedding"]
+        return result.embeddings[0].values
 
     except Exception as e:
         logger.error(f"Query embedding failed: {e}")

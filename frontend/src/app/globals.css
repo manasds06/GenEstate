@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/* =========================================================================
+   GenEstate Design System
+   Extracted from mockup design tokens
+   ========================================================================= */
+
+@theme inline {
+  /* Colors */
+  --color-midnight: #0A0B0E;
+  --color-midnight-light: #0F1115;
+  --color-midnight-card: #161920;
+  --color-cream: #F4F1EA;
+  --color-cream-muted: #d1d1c7;
+  --color-gold: #C5A065;
+  --color-gold-bright: #d4af37;
+  --color-gold-dim: #8A7045;
+  --color-gold-hover: #b88f28;
+  --color-border-dark: #2A2E35;
+
+  /* Fonts */
+  --font-serif: var(--font-playfair);
+  --font-sans: var(--font-manrope);
+}
+
+:root {
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-bg: rgba(8, 12, 20, 0.85);
+}
+
+/* =========================================================================
+   Base Styles
+   ========================================================================= */
+body {
+  background-color: var(--color-midnight);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: var(--color-gold);
+  color: white;
+}
+
+/* =========================================================================
+   Component Utilities
+   ========================================================================= */
+
+/* Glass-morphism input (Step 1 address input) */
+.glass-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--color-cream);
+  font-family: var(--font-serif);
+  font-weight: 300;
+  transition: all 0.5s ease;
+  outline: none;
+}
+.glass-input:focus {
+  border-bottom-color: var(--color-gold);
+  box-shadow: none;
+}
+.glass-input::placeholder {
+  color: rgba(245, 245, 240, 0.3);
+  font-style: italic;
+}
+
+/* Glass card (results container) */
+.glass-card {
+  background: #0f141e;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* Drop cap for MLS descriptions */
+.drop-cap::first-letter {
+  float: left;
+  font-size: 6rem;
+  line-height: 0.8;
+  padding-right: 1rem;
+  color: var(--color-gold);
+  font-family: var(--font-serif);
+  font-weight: 300;
+}
+
+/* Scroll indicator line */
+.scroll-line {
+  width: 1px;
+  height: 100px;
+  background: linear-gradient(to bottom, var(--color-gold), transparent);
+}
+
+/* Nav link underline animation */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 1px;
+  bottom: -4px;
+  left: 0;
+  background-color: var(--color-gold);
+  transition: width 0.3s ease;
+}
+.nav-link:hover::after {
+  width: 100%;
+}
+
+/* Tab states */
+.tab-active {
+  color: #1a1a1a;
+  background-color: var(--color-gold);
+  border: 1px solid var(--color-gold);
+  padding: 0.5rem 1rem;
+  border-radius: 2px;
+  font-weight: 700;
+}
+.tab-inactive {
+  color: var(--color-cream-muted);
+  opacity: 0.6;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+.tab-inactive:hover {
+  color: var(--color-cream);
+  opacity: 1;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Gold CTA button */
+.btn-gold {
+  background-color: var(--color-gold);
+  color: #1a1a1a;
+  font-weight: 600;
+  border: none;
+  transition: all 0.3s ease;
+}
+.btn-gold:hover {
+  background-color: var(--color-gold-hover);
+  color: #000;
+}
+
+/* Dark container */
+.dark-container {
+  background-color: #111620;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Select dropdown options */
+select option {
+  background-color: var(--color-midnight);
+  color: var(--color-cream);
+}
+
+/* Gold glow shadow */
+.shadow-glow {
+  box-shadow: 0 0 25px rgba(197, 160, 101, 0.25);
+}
+
+/* Grain overlay */
+.bg-grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+/* Scrollbar hide */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
