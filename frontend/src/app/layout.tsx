@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Manrope } from "next/font/google";
+import Providers from "./providers";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -37,7 +38,7 @@ export default function RootLayout({
       <body
         className={`${playfair.variable} ${manrope.variable} antialiased`}
       >
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

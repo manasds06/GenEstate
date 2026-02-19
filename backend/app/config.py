@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     # -------------------------------------------------------------------------
     SUPABASE_URL: str
     SUPABASE_KEY: str
+    SUPABASE_SERVICE_ROLE_KEY: str # Service role key for storage (bypasses RLS)
+    SUPABASE_JWT_SECRET: str
     DATABASE_URL: str  # postgresql+asyncpg://user:pass@host:port/dbname
 
     # -------------------------------------------------------------------------
@@ -66,6 +68,9 @@ class Settings(BaseSettings):
     # -------------------------------------------------------------------------
     STRIPE_SECRET_KEY: str = ""       # sk_test_... or sk_live_...
     STRIPE_WEBHOOK_SECRET: str = ""   # whsec_...
+    STRIPE_PRICE_STARTER: str = ""    # price_...
+    STRIPE_PRICE_PRO: str = ""        # price_...
+    STRIPE_PRICE_AGENCY: str = ""     # price_...
 
     # -------------------------------------------------------------------------
     # CORS

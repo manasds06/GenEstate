@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
+import { useAuth } from "@/lib/auth-context";
 import {
     ListingInput,
     ListingOutput,
@@ -10,11 +12,44 @@ import {
     STYLE_LABELS,
     TONE_LABELS,
 } from "@/types/listing";
-import { generateListing, ApiError } from "@/lib/api";
+import { generateListing, saveListing, generateStaging, ApiError, SaveListingInput } from "@/lib/api";
 
-type TabKey = "mls" | "instagram" | "email" | "keypoints";
+type TabKey = "mls" | "instagram" | "email" | "keypoints" | "photos";
+
+const STAGING_STYLES = [
+    { value: "Modern", icon: "dashboard", desc: "Clean lines, neutral tones" },
+    { value: "Minimalist", icon: "filter_none", desc: "Sparse, intentional, calm" },
+    { value: "Luxury", icon: "diamond", desc: "High-end, marble & gold" },
+    { value: "Scandinavian", icon: "ac_unit", desc: "Light wood, pastels" },
+    { value: "Industrial", icon: "factory", desc: "Exposed brick, urban loft" },
+    { value: "Mid-Century", icon: "weekend", desc: "Retro patterns, warm tones" },
+    { value: "Farmhouse", icon: "cottage", desc: "Rustic wood, cream tones" },
+    { value: "Coastal", icon: "sailing", desc: "Blue & sand, rattan" },
+    { value: "Contemporary", icon: "palette", desc: "Current trends, bold art" },
+    { value: "Traditional", icon: "chair", desc: "Classic elegance, rich wood" },
+];
 
 export default function GeneratePage() {
+    const { user, loading: authLoading, logout, refreshUser } = useAuth();
+    const router = useRouter();
+
+    // Auth guard — redirect to login if not authenticated
+    useEffect(() => {
+        if (!authLoading && !user) {
+            router.push("/login");
+        }
+    }, [authLoading, user, router]);
+
+    // Show nothing while checking auth
+    if (authLoading || !user) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-[var(--color-midnight)]">
+                <span className="material-symbols-outlined text-4xl text-[var(--color-gold)] animate-spin">
+                    progress_activity
+                </span>
+            </div>
+        );
+    }
     /* ---- form state ---- */
     const [address, setAddress] = useState("");
     const [price, setPrice] = useState("");
@@ -32,6 +67,22 @@ export default function GeneratePage() {
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<TabKey>("mls");
     const [copied, setCopied] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    /* ---- staging state ---- */
+    interface StagedImage {
+        file: File;
+        preview: string;
+        original_url: string;
+        staged_url: string;
+        style: string;
+        room_type: string;
+        status: "idle" | "staging" | "done" | "error";
+        error?: string;
+    }
+    const [stagingPhotos, setStagingPhotos] = useState<StagedImage[]>([]);
+    const [stagingStyle, setStagingStyle] = useState("Modern");
 
     /* ---- helpers ---- */
     const addFeature = () => {
@@ -86,6 +137,7 @@ export default function GeneratePage() {
         setLoading(true);
         setError(null);
         setResult(null);
+        setSaved(false);
 
         const input: ListingInput = {
             address,
@@ -102,9 +154,20 @@ export default function GeneratePage() {
             const output = await generateListing(input);
             setResult(output);
             setActiveTab("mls");
+            // Refresh user data to update credit balance in navbar
+            refreshUser();
         } catch (err) {
             if (err instanceof ApiError) {
-                setError(`Generation failed (${err.status}): ${err.message}`);
+                if (err.status === 401) {
+                    logout();
+                    router.push("/login");
+                    return;
+                }
+                if (err.status === 402) {
+                    setError("You're out of credits! Upgrade your plan or purchase more credits to continue generating listings.");
+                } else {
+                    setError(`Generation failed (${err.status}): ${err.message}`);
+                }
             } else {
                 setError("Something went wrong. Please try again.");
             }
@@ -114,12 +177,16 @@ export default function GeneratePage() {
     };
 
     /* ---- tab helpers ---- */
-    const tabs: { key: TabKey; label: string; icon: string }[] = [
+    const hasStagedPhotos = stagingPhotos.some(p => p.status === "done");
+    const baseTabs: { key: TabKey; label: string; icon: string }[] = [
         { key: "mls", label: "MLS Listing", icon: "description" },
         { key: "instagram", label: "Instagram", icon: "camera_alt" },
         { key: "email", label: "Email", icon: "mail" },
         { key: "keypoints", label: "Key Points", icon: "verified" },
     ];
+    const tabs = hasStagedPhotos
+        ? [...baseTabs, { key: "photos" as TabKey, label: "Staged Photos", icon: "photo_library" }]
+        : baseTabs;
 
     const getTabContent = (): string => {
         if (!result) return "";
@@ -129,9 +196,11 @@ export default function GeneratePage() {
             case "instagram":
                 return result.instagram_caption;
             case "email":
-                return `Subject: ${result.email_subject_line}`;
+                return `Subject: ${result.email_subject_line}\n\n${result.email_body}`;
             case "keypoints":
                 return result.key_selling_points.map((p) => `• ${p}`).join("\n");
+            case "photos":
+                return "";
         }
     };
 
@@ -406,36 +475,226 @@ export default function GeneratePage() {
                             </div>
                         </div>
 
-                        {/* Generate button */}
-                        <div className="pt-12">
-                            <button
-                                onClick={handleGenerate}
-                                disabled={loading}
-                                className="group relative inline-flex items-center justify-center px-12 py-5 overflow-hidden font-medium text-[#1a1a1a] transition duration-300 ease-out border-none rounded-sm shadow-md bg-[var(--color-gold)] hover:bg-[var(--color-gold-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                <span className="relative flex items-center gap-4 font-bold tracking-[0.2em] uppercase text-sm">
-                                    {loading ? (
-                                        <>
-                                            <span className="material-symbols-outlined text-lg animate-spin">
-                                                progress_activity
-                                            </span>
-                                            GENERATING...
-                                        </>
-                                    ) : (
-                                        <>
-                                            GENERATE CONTENT
-                                            <span className="material-symbols-outlined text-lg transition-transform duration-500 group-hover:rotate-45">
-                                                north_east
-                                            </span>
-                                        </>
-                                    )}
-                                </span>
-                            </button>
+                    </div>
+                </section>
+
+                {/* ===== STEP 4: VIRTUAL STAGING ===== */}
+                <section className="min-h-screen flex flex-col justify-center border-b border-[rgba(255,255,255,0.08)]">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-24 items-start">
+                        {/* Left — Visual + Info */}
+                        <div className="space-y-10">
+                            <div>
+                                <div className="flex items-center gap-4 mb-4">
+                                    <span className="h-px w-8 bg-[var(--color-gold)]" />
+                                    <span className="text-[10px] font-medium tracking-[0.4em] uppercase text-[var(--color-gold)]">
+                                        Step 4 — Optional
+                                    </span>
+                                </div>
+                                <h2 className="text-7xl font-serif font-thin leading-tight text-[var(--color-cream)]">
+                                    VIRTUAL{" "}
+                                    <span className="italic text-[var(--color-cream-muted)]">
+                                        STAGING.
+                                    </span>
+                                </h2>
+                                <p className="mt-6 text-lg text-[var(--color-cream-muted)] font-light leading-relaxed max-w-lg">
+                                    Upload empty room photos and our AI will furnish them
+                                    with photorealistic staging. Staged images are saved with
+                                    your listing for a complete package.
+                                </p>
+                            </div>
+
+                            {/* Style cards grid */}
+                            <div>
+                                <label className="text-[10px] uppercase tracking-[0.2em] font-medium text-[var(--color-cream-muted)] block mb-4">
+                                    Staging Style
+                                </label>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {STAGING_STYLES.map((s) => (
+                                        <button
+                                            key={s.value}
+                                            onClick={() => setStagingStyle(s.value)}
+                                            className={`group relative p-3 rounded-lg border text-left transition-all duration-200 ${stagingStyle === s.value
+                                                ? "border-[var(--color-gold)] bg-[var(--color-gold)]/10 shadow-[0_0_20px_rgba(212,175,55,0.1)]"
+                                                : "border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]"
+                                                }`}
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <span className={`material-symbols-outlined text-lg transition-colors ${stagingStyle === s.value ? "text-[var(--color-gold)]" : "text-white/40 group-hover:text-white/60"
+                                                    }`}>
+                                                    {s.icon}
+                                                </span>
+                                                <div>
+                                                    <span className={`text-sm font-semibold transition-colors block ${stagingStyle === s.value ? "text-[var(--color-cream)]" : "text-white/70"
+                                                        }`}>
+                                                        {s.value}
+                                                    </span>
+                                                    <span className="text-[10px] text-white/40 leading-tight">{s.desc}</span>
+                                                </div>
+                                                {stagingStyle === s.value && (
+                                                    <span className="ml-auto material-symbols-outlined text-[var(--color-gold)] text-sm">check_circle</span>
+                                                )}
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
                         </div>
+
+                        {/* Right — Upload + Photo Grid */}
+                        <div className="space-y-8 pt-8 lg:pt-24">
+                            {/* Upload area */}
+                            <div
+                                onDragOver={(e) => { e.preventDefault(); }}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith("image/"));
+                                    const newPhotos: StagedImage[] = files.map(f => ({
+                                        file: f, preview: URL.createObjectURL(f),
+                                        original_url: "", staged_url: "", style: stagingStyle, room_type: "",
+                                        status: "idle" as const,
+                                    }));
+                                    setStagingPhotos(prev => [...prev, ...newPhotos]);
+                                }}
+                                className="border-2 border-dashed border-white/15 hover:border-[var(--color-gold)]/50 rounded-xl p-12 text-center transition-all duration-300 cursor-pointer bg-white/[0.02] hover:bg-white/[0.04]"
+                                onClick={() => {
+                                    const input = document.createElement("input");
+                                    input.type = "file";
+                                    input.accept = "image/*";
+                                    input.multiple = true;
+                                    input.onchange = (e) => {
+                                        const files = Array.from((e.target as HTMLInputElement).files || []);
+                                        const newPhotos: StagedImage[] = files.map(f => ({
+                                            file: f, preview: URL.createObjectURL(f),
+                                            original_url: "", staged_url: "", style: stagingStyle, room_type: "",
+                                            status: "idle" as const,
+                                        }));
+                                        setStagingPhotos(prev => [...prev, ...newPhotos]);
+                                    };
+                                    input.click();
+                                }}
+                            >
+                                <span className="material-symbols-outlined text-5xl text-[var(--color-gold)]/60 mb-4 block">add_photo_alternate</span>
+                                <p className="text-lg font-medium mb-2">Drop room photos here</p>
+                                <p className="text-sm text-[var(--color-cream-muted)]">or click to browse • JPEG, PNG, WebP</p>
+                                <div className="mt-6 flex items-center justify-center gap-6 text-[var(--color-cream-muted)]">
+                                    <div className="flex items-center gap-2">
+                                        <span className="material-symbols-outlined text-sm text-[var(--color-gold)]">visibility</span>
+                                        <span className="text-[10px] uppercase tracking-wide">AI detects room type</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="material-symbols-outlined text-sm text-[var(--color-gold)]">toll</span>
+                                        <span className="text-[10px] uppercase tracking-wide">5 credits per image</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Photo grid */}
+                            {stagingPhotos.length > 0 && (
+                                <div className="space-y-6">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        {stagingPhotos.map((photo, i) => (
+                                            <div key={i} className="relative group rounded-xl overflow-hidden border border-white/10">
+                                                <img src={photo.staged_url || photo.preview} alt={`Room ${i + 1}`} className="w-full aspect-[4/3] object-cover" />
+                                                {photo.status === "staging" && (
+                                                    <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2">
+                                                        <span className="material-symbols-outlined text-3xl text-[var(--color-gold)] animate-spin">progress_activity</span>
+                                                        <span className="text-[10px] uppercase tracking-wider text-[var(--color-cream-muted)]">Staging...</span>
+                                                    </div>
+                                                )}
+                                                {photo.status === "done" && (
+                                                    <div className="absolute top-2 right-2 bg-green-500/80 rounded-full p-1">
+                                                        <span className="material-symbols-outlined text-sm text-white">check</span>
+                                                    </div>
+                                                )}
+                                                {photo.status === "error" && (
+                                                    <div className="absolute bottom-0 left-0 right-0 bg-red-500/80 px-2 py-1 text-xs text-white">{photo.error || "Failed"}</div>
+                                                )}
+                                                {photo.room_type && (
+                                                    <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm px-2 py-1 rounded text-[10px] text-[var(--color-gold)] uppercase tracking-wider">{photo.room_type}</div>
+                                                )}
+                                                <button
+                                                    onClick={(e) => { e.stopPropagation(); setStagingPhotos(prev => prev.filter((_, j) => j !== i)); }}
+                                                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-black/60 rounded-full p-1 transition-opacity"
+                                                >
+                                                    <span className="material-symbols-outlined text-sm text-white">close</span>
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Stage All button */}
+                                    {stagingPhotos.some(p => p.status === "idle") && (
+                                        <div className="flex justify-center">
+                                            <button
+                                                onClick={async () => {
+                                                    for (let i = 0; i < stagingPhotos.length; i++) {
+                                                        if (stagingPhotos[i].status !== "idle") continue;
+                                                        setStagingPhotos(prev => prev.map((p, j) => j === i ? { ...p, status: "staging" } : p));
+                                                        try {
+                                                            const res = await generateStaging(stagingPhotos[i].file, stagingStyle);
+                                                            if (res.status === "COMPLETED" && res.generated_image_url) {
+                                                                setStagingPhotos(prev => prev.map((p, j) => j === i ? {
+                                                                    ...p,
+                                                                    status: "done",
+                                                                    original_url: res.original_image_url || p.preview,
+                                                                    staged_url: res.generated_image_url || "",
+                                                                    room_type: res.detected_room_type || "Room",
+                                                                } : p));
+                                                            } else {
+                                                                setStagingPhotos(prev => prev.map((p, j) => j === i ? { ...p, status: "error", error: res.error_message || "Staging failed" } : p));
+                                                            }
+                                                        } catch (err) {
+                                                            setStagingPhotos(prev => prev.map((p, j) => j === i ? { ...p, status: "error", error: "Network error" } : p));
+                                                        }
+                                                    }
+                                                    refreshUser();
+                                                }}
+                                                className="inline-flex items-center gap-3 px-10 py-4 bg-[var(--color-gold)] text-[var(--color-midnight)] font-bold text-xs uppercase tracking-widest rounded-sm hover:bg-white transition-colors shadow-lg"
+                                            >
+                                                <span className="material-symbols-outlined text-base">auto_awesome</span>
+                                                Stage All Photos
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Generate Content button — end of flow */}
+                    <div className="flex flex-col items-center gap-6 pt-20 pb-8">
+                        <button
+                            onClick={handleGenerate}
+                            disabled={loading}
+                            className="group relative inline-flex items-center justify-center px-16 py-6 overflow-hidden font-medium text-[#1a1a1a] transition duration-300 ease-out border-none rounded-sm shadow-md bg-[var(--color-gold)] hover:bg-[var(--color-gold-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <span className="relative flex items-center gap-4 font-bold tracking-[0.2em] uppercase text-sm">
+                                {loading ? (
+                                    <>
+                                        <span className="material-symbols-outlined text-lg animate-spin">
+                                            progress_activity
+                                        </span>
+                                        GENERATING...
+                                    </>
+                                ) : (
+                                    <>
+                                        GENERATE LISTING
+                                        <span className="material-symbols-outlined text-lg transition-transform duration-500 group-hover:rotate-45">
+                                            north_east
+                                        </span>
+                                    </>
+                                )}
+                            </span>
+                        </button>
+                        {!stagingPhotos.length && (
+                            <p className="text-[10px] uppercase tracking-[0.3em] text-[var(--color-cream-muted)] opacity-50">
+                                Skip staging — generate content only
+                            </p>
+                        )}
 
                         {/* Error message */}
                         {error && (
-                            <div className="mt-6 p-4 border border-red-500/30 bg-red-500/10 rounded-sm text-red-400 text-sm">
+                            <div className="mt-2 p-4 border border-red-500/30 bg-red-500/10 rounded-sm text-red-400 text-sm max-w-xl">
                                 {error}
                             </div>
                         )}
@@ -478,6 +737,51 @@ export default function GeneratePage() {
                                     </button>
                                     <button className="text-[var(--color-gold)] hover:text-white transition-colors">
                                         <span className="material-symbols-outlined">share</span>
+                                    </button>
+                                    <button
+                                        disabled={saving || saved}
+                                        onClick={async () => {
+                                            if (!result) return;
+                                            setSaving(true);
+                                            try {
+                                                const payload: SaveListingInput = {
+                                                    address,
+                                                    price: parseInt(price),
+                                                    bedrooms: parseInt(bedrooms),
+                                                    bathrooms: parseFloat(bathrooms),
+                                                    sqft: parseInt(sqft),
+                                                    style,
+                                                    tone,
+                                                    features: features.length > 0 ? features : undefined,
+                                                    mls_description: result.mls_description,
+                                                    instagram_caption: result.instagram_caption,
+                                                    email_subject_line: result.email_subject_line,
+                                                    email_body: result.email_body,
+                                                    key_selling_points: result.key_selling_points,
+                                                    staging_images: stagingPhotos.filter(p => p.status === "done").map(p => ({
+                                                        original_url: p.original_url,
+                                                        staged_url: p.staged_url,
+                                                        style: p.style,
+                                                        room_type: p.room_type,
+                                                    })),
+                                                };
+                                                await saveListing(payload);
+                                                setSaved(true);
+                                            } catch {
+                                                setError("Failed to save listing.");
+                                            } finally {
+                                                setSaving(false);
+                                            }
+                                        }}
+                                        className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest px-4 py-2 rounded-sm transition-all ${saved
+                                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                                            : "bg-[var(--color-gold)] text-[var(--color-midnight)] hover:bg-white"
+                                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                    >
+                                        <span className="material-symbols-outlined text-sm">
+                                            {saved ? "check_circle" : saving ? "progress_activity" : "bookmark"}
+                                        </span>
+                                        {saved ? "Saved" : saving ? "Saving..." : "Save"}
                                     </button>
                                 </div>
                             </div>
@@ -606,7 +910,7 @@ export default function GeneratePage() {
                                         {/* Email Tab */}
                                         {activeTab === "email" && (
                                             <div className="max-w-2xl mx-auto">
-                                                <div className="border-b border-white/10 pb-12 mb-16">
+                                                <div className="border-b border-white/10 pb-12 mb-12">
                                                     <span className="text-[9px] uppercase tracking-[0.5em] font-medium text-[var(--color-gold)] block mb-2">
                                                         Email Subject Line
                                                     </span>
@@ -614,9 +918,14 @@ export default function GeneratePage() {
                                                         {result.email_subject_line}
                                                     </h3>
                                                 </div>
-                                                <p className="text-[var(--color-cream-muted)]/60 text-sm font-light">
-                                                    Use this subject line in your cold outreach campaigns for maximum open rates.
-                                                </p>
+                                                <div>
+                                                    <span className="text-[9px] uppercase tracking-[0.5em] font-medium text-[var(--color-gold)] block mb-4">
+                                                        Email Body
+                                                    </span>
+                                                    <div className="text-[var(--color-cream-muted)] font-light leading-relaxed text-lg whitespace-pre-wrap">
+                                                        {result.email_body}
+                                                    </div>
+                                                </div>
                                             </div>
                                         )}
 
@@ -644,6 +953,46 @@ export default function GeneratePage() {
                                                         </li>
                                                     ))}
                                                 </ul>
+                                            </div>
+                                        )}
+                                        {/* Staged Photos Tab */}
+                                        {activeTab === "photos" && hasStagedPhotos && (
+                                            <div className="max-w-4xl mx-auto">
+                                                <div className="border-b border-white/10 pb-12 mb-16">
+                                                    <span className="text-[9px] uppercase tracking-[0.5em] font-medium text-[var(--color-gold)] block mb-2">
+                                                        Virtual Staging
+                                                    </span>
+                                                    <h3 className="text-5xl font-serif italic font-light text-[var(--color-cream)]">
+                                                        {shortAddress(address)}
+                                                    </h3>
+                                                </div>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                                    {stagingPhotos.filter(p => p.status === "done").map((photo, i) => (
+                                                        <div key={i} className="space-y-3">
+                                                            <div className="relative rounded-xl overflow-hidden border border-white/10 group">
+                                                                <img
+                                                                    src={photo.staged_url}
+                                                                    alt={`Staged ${photo.room_type}`}
+                                                                    className="w-full aspect-[4/3] object-cover"
+                                                                />
+                                                                <div className="absolute top-3 left-3 flex items-center gap-2">
+                                                                    <span className="bg-[var(--color-gold)]/90 backdrop-blur-sm px-3 py-1 rounded text-[10px] font-bold uppercase tracking-wider text-[var(--color-midnight)]">
+                                                                        {photo.room_type}
+                                                                    </span>
+                                                                    <span className="bg-black/60 backdrop-blur-sm px-3 py-1 rounded text-[10px] uppercase tracking-wider text-[var(--color-cream)]">
+                                                                        {photo.style}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-3">
+                                                                <div className="w-12 h-9 rounded border border-white/10 overflow-hidden">
+                                                                    <img src={photo.original_url} alt="Original" className="w-full h-full object-cover opacity-60" />
+                                                                </div>
+                                                                <span className="text-[10px] uppercase tracking-wider text-[var(--color-cream-muted)]">Before → After</span>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
                                             </div>
                                         )}
                                     </>

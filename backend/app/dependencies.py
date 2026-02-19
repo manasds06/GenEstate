@@ -17,12 +17,19 @@ import logging
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from supabase import create_client
 
+from app.config import get_settings
 from app.database import get_db
 from app.models.user import User
 
 logger = logging.getLogger("genestate.dependencies")
+settings = get_settings()
+
+# Shared Supabase client for token verification
+_supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_KEY)
 
 
 # =============================================================================
@@ -36,41 +43,81 @@ async def get_current_user(
     """
     Extract and validate the current user from the request.
 
-    CURRENT BEHAVIOR (Stub):
-        Returns a mock user for development. No auth required.
-
-    FUTURE BEHAVIOR:
-        1. Extract JWT from Authorization header (Bearer token)
-        2. Verify token with Supabase Auth
-        3. Look up User record by Supabase Auth UID
-        4. Raise 401 if token invalid or user not found
-
-    TODO:
-        - Integrate Supabase Auth JWT verification
-        - Add token expiry checking
-        - Add role-based access (admin vs. standard user)
+    Uses Supabase's auth.get_user() to verify the JWT — this is more
+    reliable than manual JWT decoding because it validates against
+    Supabase's auth server directly.
 
     Returns:
         User: The authenticated user's database record.
 
     Raises:
-        HTTPException 401: If authentication fails (future).
+        HTTPException 401: If authentication fails.
     """
     # -------------------------------------------------------------------------
-    # STUB: Return a mock user for development
-    # Remove this block when Supabase Auth is integrated
+    # Step 1: Extract token from header
     # -------------------------------------------------------------------------
-    mock_user = User(
-        id=UUID("00000000-0000-0000-0000-000000000001"),
-        email="dev@genestate.io",
-        full_name="Dev User",
-        credits=999,
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing or invalid Authorization header. Expected: Bearer <token>",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    token = auth_header.split("Bearer ")[1].strip()
+
+    # -------------------------------------------------------------------------
+    # Step 2: Verify token via Supabase Auth API
+    # -------------------------------------------------------------------------
+    try:
+        auth_user = _supabase.auth.get_user(token)
+    except Exception as e:
+        logger.warning(f"Token verification failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not auth_user or not auth_user.user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    user_id = auth_user.user.id
+    user_email = auth_user.user.email or ""
+
+    # -------------------------------------------------------------------------
+    # Step 3: Look up user by Supabase UID
+    # -------------------------------------------------------------------------
+    try:
+        user_uuid = UUID(user_id) if isinstance(user_id, str) else user_id
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user identifier in token.",
+        )
+
+    result = await db.execute(
+        select(User).where(User.id == user_uuid)
     )
-    logger.debug("🔓 Auth stub: returning mock user (dev@genestate.io)")
-    return mock_user
-    # -------------------------------------------------------------------------
-    # END STUB
-    # -------------------------------------------------------------------------
+    user = result.scalar_one_or_none()
+
+    if not user:
+        # User authenticated with Supabase but no local row yet
+        # Auto-create one (handles edge case of direct Supabase signups)
+        user = User(
+            id=user_uuid,
+            email=user_email,
+            credits=50,
+        )
+        db.add(user)
+        await db.flush()
+        logger.info(f"🆕 Auto-created User row for {user_email} on first authenticated request")
+
+    return user
 
 
 # =============================================================================
@@ -87,15 +134,6 @@ def check_credits(required_credits: int):
         @router.post("/stage", dependencies=[Depends(check_credits(20))])
         @router.post("/generate", dependencies=[Depends(check_credits(1))])
 
-    CURRENT BEHAVIOR:
-        Pass-through — always allows the request. Logs the credit cost.
-
-    FUTURE BEHAVIOR:
-        1. Check user.credits >= required_credits
-        2. If insufficient: raise 402 Payment Required
-        3. If sufficient: deduct credits and proceed
-        4. On route failure: refund credits (compensation pattern)
-
     Args:
         required_credits: Number of credits this operation costs.
 
@@ -109,34 +147,45 @@ def check_credits(required_credits: int):
     ) -> None:
         """
         Inner dependency that checks/deducts credits for the current user.
+        Raises 402 Payment Required if insufficient balance.
         """
-        # ---------------------------------------------------------------------
-        # STUB: Pass-through for development
-        # TODO: Implement actual credit check and deduction
-        #
-        # Future implementation:
-        #   if user.credits < required_credits:
-        #       raise HTTPException(
-        #           status_code=status.HTTP_402_PAYMENT_REQUIRED,
-        #           detail={
-        #               "error": "Insufficient credits",
-        #               "required": required_credits,
-        #               "available": user.credits,
-        #               "purchase_url": "/billing/credits",
-        #           },
-        #       )
-        #
-        #   # Deduct credits
-        #   user.credits -= required_credits
-        #   db.add(user)
-        #   await db.flush()
-        # ---------------------------------------------------------------------
+        # Agency tier gets unlimited credits
+        if user.subscription_tier == "agency":
+            logger.info(
+                f"💳 Credit gate: {user.email} | "
+                f"cost={required_credits} | "
+                f"tier=agency | status=PASS (unlimited)"
+            )
+            return None
+
+        # Check balance
+        if user.credits < required_credits:
+            logger.warning(
+                f"💳 Credit gate: {user.email} | "
+                f"cost={required_credits} | "
+                f"balance={user.credits} | "
+                f"status=DENIED"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=(
+                    f"Insufficient credits. This action costs {required_credits} "
+                    f"credit{'s' if required_credits != 1 else ''}, "
+                    f"but you only have {user.credits}. "
+                    f"Please upgrade your plan or purchase more credits."
+                ),
+            )
+
+        # Deduct credits
+        user.credits -= required_credits
+        db.add(user)
+        await db.flush()
 
         logger.info(
             f"💳 Credit gate: {user.email} | "
             f"cost={required_credits} | "
-            f"balance={user.credits} | "
-            f"status=PASS (stub)"
+            f"balance={user.credits} (was {user.credits + required_credits}) | "
+            f"status=PASS"
         )
         return None
 

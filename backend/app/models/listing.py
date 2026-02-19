@@ -147,7 +147,7 @@ class ListingOutput(BaseModel):
     """
     The complete content package returned to the realtor.
 
-    One API call → four polished pieces of content, all grounded
+    One API call → five polished pieces of content, all grounded
     in high-performing examples from the knowledge base.
     """
     mls_description: str = Field(
@@ -158,6 +158,9 @@ class ListingOutput(BaseModel):
     )
     email_subject_line: str = Field(
         description="Cold email subject line (under 50 characters).",
+    )
+    email_body: str = Field(
+        description="Full cold email body (3-4 short paragraphs).",
     )
     key_selling_points: list[str] = Field(
         description="3-5 bullet points highlighting top features.",

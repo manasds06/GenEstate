@@ -45,6 +45,7 @@ export interface ListingOutput {
     mls_description: string;
     instagram_caption: string;
     email_subject_line: string;
+    email_body: string;
     key_selling_points: string[];
     rag_context: RAGContextSummary;
 }

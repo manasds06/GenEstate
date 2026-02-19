@@ -37,15 +37,18 @@ def _get_supabase() -> Client:
     """
     Get or create the Supabase client singleton.
 
-    We lazy-initialize to avoid connection attempts during import/testing.
+    Uses the service role key (if configured) to bypass RLS on storage
+    operations. Falls back to the anon key otherwise.
     """
     global _supabase_client
     if _supabase_client is None:
+        # Prefer service role key for storage (bypasses RLS)
+        key = settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_KEY
         _supabase_client = create_client(
             settings.SUPABASE_URL,
-            settings.SUPABASE_KEY,
+            key,
         )
-        logger.info("✅ Supabase client initialized")
+        logger.info("✅ Supabase client initialized (storage)")
     return _supabase_client
 
 

@@ -107,6 +107,7 @@ async def generate_listing_content(
     # Step 3: Post-process outputs
     # -----------------------------------------------------------------
     email_subject = _extract_email_subject(email_response.generated_text)
+    email_body = _extract_email_body(email_response.generated_text)
     key_points = _extract_selling_points(listing)
 
     # Build audit trail from all three RAG contexts
@@ -134,6 +135,7 @@ async def generate_listing_content(
         mls_description=mls_response.generated_text.strip(),
         instagram_caption=ig_response.generated_text.strip(),
         email_subject_line=email_subject,
+        email_body=email_body,
         key_selling_points=key_points,
         rag_context=RAGContextSummary(
             total_chunks_used=total_chunks,
@@ -239,3 +241,24 @@ def _extract_selling_points(listing: ListingInput) -> list[str]:
         points.append(f"Located in {listing.neighborhood}")
 
     return points[:5]  # Cap at 5
+
+
+def _extract_email_body(email_text: str) -> str:
+    """
+    Extract the email body by removing the subject line.
+
+    Strips out the 'Subject: ...' line so we get just the body content.
+    """
+    import re
+
+    # Remove subject line patterns
+    body = re.sub(
+        r"(?i)(?:\*\*)?subject(?:\s*line)?(?:\*\*)?\s*:\s*.+\n*",
+        "",
+        email_text,
+    ).strip()
+
+    # Remove leading greeting separator if present (e.g., "---")
+    body = re.sub(r"^[-=]{3,}\s*", "", body).strip()
+
+    return body

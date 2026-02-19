@@ -260,7 +260,10 @@ async def generate_with_context(
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
                 temperature=temperature,
-                max_output_tokens=2048,
+                max_output_tokens=8192,
+                thinking_config=types.ThinkingConfig(
+                    thinking_budget=1024,
+                ),
             ),
         )
 
