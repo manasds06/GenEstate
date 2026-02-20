@@ -59,6 +59,18 @@ class Settings(BaseSettings):
     RAG_SIMILARITY_THRESHOLD: float = 0.3  # minimum cosine similarity
 
     # -------------------------------------------------------------------------
+    # Market Data Pipeline
+    # -------------------------------------------------------------------------
+    BOC_REFRESH_HOURS: int = 24             # Bank of Canada rates: daily
+    MARKET_DATA_REFRESH_HOURS: int = 168    # CREA/TRREB: weekly (7 days)
+    GTA_MARKETS: list[str] = [
+        "Toronto", "Mississauga", "Brampton", "Markham",
+        "Vaughan", "Oakville", "Richmond Hill", "Burlington",
+        "Oshawa", "Ajax", "Pickering", "Milton",
+    ]
+    ZILLOW_RAPIDAPI_KEY: str = ""           # Optional — Zillow comps (free tier)
+
+    # -------------------------------------------------------------------------
     # Supabase Storage
     # -------------------------------------------------------------------------
     SUPABASE_BUCKET_NAME: str = "genestate-assets"

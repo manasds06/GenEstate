@@ -409,6 +409,84 @@ async def retrieve(
     return documents
 
 
+async def retrieve_with_metadata(
+    db: AsyncSession,
+    query: str,
+    doc_type: DocType,
+    metadata_filters: dict,
+    top_k: int | None = None,
+    similarity_threshold: float | None = None,
+) -> list[dict]:
+    """
+    Metadata-first retrieval: SQL WHERE on JSON metadata fields,
+    THEN rank by cosine similarity within those results.
+
+    This is critical for statistical data where pure vector search
+    can't distinguish "Toronto Condo" from "Mississauga Condo"
+    since the text is too semantically similar.
+
+    Args:
+        db:                 Async database session.
+        query:              Search query (natural language).
+        doc_type:           Filter by document type.
+        metadata_filters:   Exact-match filters on metadata JSONB fields.
+                            e.g. {"area": "Toronto", "property_type": "Condo"}
+        top_k:              Number of results to return.
+        similarity_threshold: Minimum cosine similarity.
+
+    Returns:
+        List of matching document chunks, ordered by similarity.
+    """
+    k = top_k or settings.RAG_TOP_K
+    threshold = similarity_threshold or settings.RAG_SIMILARITY_THRESHOLD
+
+    query_embedding = await embed_query(query)
+    embedding_literal = "[" + ",".join(str(v) for v in query_embedding) + "]"
+
+    query_str = f"""
+        SELECT
+            id, content, doc_type, metadata,
+            1 - (embedding <=> '{embedding_literal}'::vector) AS similarity
+        FROM knowledge_documents
+        WHERE doc_type = :doc_type
+    """
+    params: dict = {"doc_type": doc_type.value}
+
+    # Add metadata filters as SQL WHERE clauses
+    for i, (key, value) in enumerate(metadata_filters.items()):
+        param_name = f"meta_{i}"
+        query_str += f" AND metadata->>'{key}' = :{param_name}"
+        params[param_name] = str(value)
+
+    query_str += f"""
+        AND 1 - (embedding <=> '{embedding_literal}'::vector) >= :threshold
+        ORDER BY embedding <=> '{embedding_literal}'::vector
+        LIMIT :limit
+    """
+    params["threshold"] = threshold
+    params["limit"] = k
+
+    result = await db.execute(text(query_str), params)
+    rows = result.fetchall()
+
+    documents = [
+        {
+            "id": str(row.id),
+            "content": row.content,
+            "doc_type": row.doc_type,
+            "metadata": row.metadata,
+            "similarity": round(float(row.similarity), 4),
+        }
+        for row in rows
+    ]
+
+    logger.info(
+        f"🔍 Metadata-filtered retrieval: {len(documents)} chunks "
+        f"(doc_type={doc_type}, filters={metadata_filters})"
+    )
+    return documents
+
+
 # =============================================================================
 # 6. MANAGEMENT
 # =============================================================================

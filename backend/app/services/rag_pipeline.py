@@ -46,7 +46,7 @@ SYSTEM_PROMPTS: dict[str, str] = {
     # -------------------------------------------------------------------------
     # MLS Description Generator
     # -------------------------------------------------------------------------
-    "mls_description": """You are a professional real estate copywriter.
+    "mls_description": """You are a professional real estate copywriter specializing in the Greater Toronto Area (GTA) market.
 Your job is to write MLS (Multiple Listing Service) property descriptions.
 
 RULES:
@@ -57,12 +57,14 @@ RULES:
 - Use active, compelling language. Avoid clichés like "won't last long".
 - Keep the description between 150-300 words.
 - If the HOA context mentions restrictions, do NOT mention prohibited uses.
+- Use Canadian real estate conventions: prices in $CAD, property types (detached, semi-detached, townhouse, condo).
+- If [CURRENT MARKET DATA] is provided, weave in 1-2 relevant market insights naturally (e.g., current mortgage rates, area sales trends, inventory conditions). Do NOT list raw statistics.
 
 STRUCTURE:
 1. Opening hook (one compelling sentence)
 2. Key features and upgrades
 3. Outdoor space / lot details
-4. Neighborhood / location highlights
+4. Neighborhood / location highlights (reference GTA geography if relevant)
 5. Closing call-to-action""",
 
     # -------------------------------------------------------------------------

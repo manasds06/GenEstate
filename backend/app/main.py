@@ -8,6 +8,7 @@ A professional Real Estate SaaS platform empowering realtors with:
 - Market Trends Dashboard
 """
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -24,6 +25,7 @@ from app.routers import generator as generator_router
 from app.routers import listings as listings_router
 from app.routers import dashboard as dashboard_router
 from app.routers import staging as staging_router
+from app.routers import market as market_router
 from app.models.generation import Generation  # noqa: F401 — ensures table creation
 from app.models.staging import StagingJob  # noqa: F401 — ensures table creation
 
@@ -70,10 +72,40 @@ async def lifespan(app: FastAPI):
     logger.info(f"📦 Environment: {settings.APP_ENV}")
     await init_db()
     logger.info("✅ Database initialized")
+
+    # Fire-and-forget: market data refresh runs in background
+    # Server boots immediately — no blocking on external API calls
+    _refresh_task = asyncio.create_task(_background_market_refresh())
+    logger.info("📈 Market data refresh scheduled (background)")
+
     yield
+
     # Shutdown
+    _refresh_task.cancel()
     await close_db()
     logger.info("🛑 GenEstate API shutting down...")
+
+
+async def _background_market_refresh():
+    """
+    Background loop that refreshes market data on startup and
+    then re-checks every 6 hours.
+    """
+    from app.database import async_session_factory
+    from app.services.market_data import refresh_market_data
+
+    await asyncio.sleep(5)  # Let the server finish booting
+
+    while True:
+        try:
+            async with async_session_factory() as db:
+                result = await refresh_market_data(db)
+                logger.info(f"📈 Background market refresh: {result}")
+        except Exception as e:
+            logger.error(f"❌ Background market refresh failed: {e}")
+
+        # Re-check every 6 hours
+        await asyncio.sleep(6 * 3600)
 
 
 # -----------------------------------------------------------------------------
@@ -111,6 +143,7 @@ app.include_router(generator_router.router)
 app.include_router(listings_router.router)
 app.include_router(dashboard_router.router)
 app.include_router(staging_router.router)
+app.include_router(market_router.router)
 
 
 # -----------------------------------------------------------------------------

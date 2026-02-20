@@ -17,14 +17,117 @@ import re
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
+from app.models.knowledge import DocType
 from app.models.listing import (
     ListingInput,
     ListingOutput,
     RAGContextSummary,
 )
 from app.services import rag_pipeline
+from app.services.knowledge_base import retrieve_with_metadata
 
 logger = logging.getLogger("genestate.generator")
+settings = get_settings()
+
+# -----------------------------------------------------------------------------
+# GTA City Normalization
+# -----------------------------------------------------------------------------
+# Maps common variations, sub-regions, and misspellings to our canonical
+# GTA_MARKETS list so metadata filtering always finds an exact match.
+
+_CITY_ALIASES: dict[str, str] = {
+    # Toronto sub-areas
+    "north york": "Toronto",
+    "scarborough": "Toronto",
+    "etobicoke": "Toronto",
+    "east york": "Toronto",
+    "york": "Toronto",
+    "downtown toronto": "Toronto",
+    "midtown": "Toronto",
+    "the annex": "Toronto",
+    "liberty village": "Toronto",
+    "leslieville": "Toronto",
+    "riverdale": "Toronto",
+    "beaches": "Toronto",
+    "the beaches": "Toronto",
+    "high park": "Toronto",
+    "yorkville": "Toronto",
+    # Peel region
+    "peel": "Mississauga",
+    "malton": "Mississauga",
+    "streetsville": "Mississauga",
+    "port credit": "Mississauga",
+    "meadowvale": "Mississauga",
+    "bramalea": "Brampton",
+    "caledon": "Brampton",
+    # York region
+    "woodbridge": "Vaughan",
+    "maple": "Vaughan",
+    "kleinburg": "Vaughan",
+    "thornhill": "Vaughan",
+    "unionville": "Markham",
+    "stouffville": "Markham",
+    "king city": "Richmond Hill",
+    "aurora": "Richmond Hill",
+    "newmarket": "Richmond Hill",
+    # Halton region
+    "halton": "Oakville",
+    "halton hills": "Milton",
+    "georgetown": "Milton",
+    # Durham region
+    "durham": "Oshawa",
+    "whitby": "Oshawa",
+    "clarington": "Oshawa",
+    "bowmanville": "Oshawa",
+}
+
+
+def normalize_city(address: str) -> str:
+    """
+    Extract and normalize the city from a property address to match
+    our GTA_MARKETS list.
+
+    Strategy:
+        1. Split address by commas, take the city part
+        2. Lowercase + strip whitespace
+        3. Check alias map for sub-regions
+        4. Check direct match against GTA_MARKETS
+        5. Fallback to "Toronto" (GTA default)
+
+    Args:
+        address: Full property address (e.g., "45 King St W, Toronto, ON")
+
+    Returns:
+        Canonical city name from GTA_MARKETS.
+    """
+    # Split on commas, try the second part (city)
+    parts = [p.strip() for p in address.split(",")]
+
+    # Try parts[1] first (typical: "street, City, Province")
+    candidates = parts[1:] if len(parts) > 1 else parts
+
+    for candidate in candidates:
+        clean = candidate.strip().lower()
+        # Remove province codes
+        clean = re.sub(r"\b(on|ontario)\b", "", clean).strip()
+        # Remove postal codes
+        clean = re.sub(r"[a-z]\d[a-z]\s?\d[a-z]\d", "", clean).strip()
+
+        if not clean:
+            continue
+
+        # Check alias map
+        if clean in _CITY_ALIASES:
+            return _CITY_ALIASES[clean]
+
+        # Check direct match against GTA_MARKETS (case-insensitive)
+        for market in settings.GTA_MARKETS:
+            if clean == market.lower():
+                return market
+
+    # Fallback
+    return "Toronto"
 
 
 # =============================================================================
@@ -60,11 +163,47 @@ async def generate_listing_content(
     # Step 1: Prepare inputs for the RAG pipeline
     # -----------------------------------------------------------------
     property_data = _format_property_data(listing)
+    city = normalize_city(listing.address)
 
     logger.info(
         f"🏠 Generating listing content for {listing.address} "
-        f"(style={listing.style.value}, tone={listing.tone.value})"
+        f"(city={city}, style={listing.style.value}, tone={listing.tone.value})"
     )
+
+    # -----------------------------------------------------------------
+    # Step 1b: Retrieve market context for this city
+    # -----------------------------------------------------------------
+    market_context = ""
+    try:
+        market_chunks = await retrieve_with_metadata(
+            db=db,
+            query=f"{city} real estate market conditions housing prices",
+            doc_type=DocType.MARKET_REPORT,
+            metadata_filters={"area": city},
+            top_k=3,
+            similarity_threshold=0.2,  # Lower threshold for stats
+        )
+        trend_chunks = await retrieve_with_metadata(
+            db=db,
+            query="Canadian mortgage rates housing market trends",
+            doc_type=DocType.MARKET_TRENDS,
+            metadata_filters={"area": "Canada"},
+            top_k=2,
+            similarity_threshold=0.2,
+        )
+
+        all_market = market_chunks + trend_chunks
+        if all_market:
+            market_context = (
+                "\n\n[CURRENT MARKET DATA]\n"
+                + "\n---\n".join(c["content"] for c in all_market)
+            )
+            logger.info(
+                f"📈 Injecting {len(all_market)} market context chunks "
+                f"for {city}"
+            )
+    except Exception as e:
+        logger.warning(f"⚠️ Market context retrieval failed: {e}")
 
     # -----------------------------------------------------------------
     # Step 2: Run RAG generation sequentially
@@ -76,6 +215,7 @@ async def generate_listing_content(
     property_data_with_tone = (
         f"TONE: Write in a {listing.tone.value} voice.\n\n"
         f"{property_data}"
+        f"{market_context}"
     )
 
     mls_response = await rag_pipeline.generate_mls_description(

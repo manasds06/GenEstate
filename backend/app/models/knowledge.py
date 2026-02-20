@@ -37,7 +37,9 @@ class DocType(str, enum.Enum):
     INSTAGRAM_CAPTION = "instagram_caption"     # Engaging social media captions
     COLD_EMAIL = "cold_email"                   # Proven agent outreach templates
     STAGING_GUIDE = "staging_guide"             # Style guides (Modern, Scandi, etc.)
-    MARKET_REPORT = "market_report"             # Neighborhood/market data
+    MARKET_REPORT = "market_report"             # Neighborhood/market data (TRREB/CREA)
+    MARKET_TRENDS = "market_trends"             # Time-series snapshots (rates, prices)
+    COMPARABLE_DATA = "comparable_data"         # Property-level comps (Zillow)
     HOA_DOCUMENT = "hoa_document"               # HOA rules, CC&Rs, restrictions
     PROPERTY_DATA = "property_data"             # CSV-ingested property records
 

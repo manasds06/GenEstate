@@ -1,131 +1,131 @@
 {
     "mls_descriptions": [
         {
-            "content": "Stunning modern farmhouse nestled on a quarter-acre lot in the heart of Dripping Springs. This 4-bedroom, 3.5-bath masterpiece spans 2,847 sq ft and showcases soaring 12-ft ceilings, wide-plank white oak flooring, and a chef's kitchen with Thermador appliances, quartzite countertops, and a 10-ft waterfall island. The primary suite features a spa-inspired bath with a freestanding soaking tub, dual rain showerheads, and a custom walk-in closet with built-in organization system. Step outside to a resort-style backyard with a heated saltwater pool, outdoor kitchen with built-in Big Green Egg, and a covered patio with tongue-and-groove cedar ceiling and Infratech heaters. Additional highlights include a whole-home water filtration system, Tesla Powerwall, spray foam insulation, and a three-car tandem garage. Zoned for award-winning Dripping Springs ISD. Minutes from the Salt Lick BBQ, wineries along 290, and just 25 miles to downtown Austin.",
+            "content": "Stunning detached home on a premium 40-foot lot in prestigious Lorne Park, Mississauga. This 4-bedroom, 3.5-bath residence spans 3,200 sq ft and features soaring 10-ft ceilings, wide-plank engineered hardwood throughout, and a gourmet kitchen with Miele appliances, quartz waterfall island, and custom soft-close cabinetry. The sun-drenched principal suite boasts a walk-in closet with built-in organizers and a spa-inspired ensuite with heated floors, freestanding soaker tub, and frameless glass shower. Step out to a professionally landscaped backyard with a covered Trex deck, built-in gas BBQ, and mature cedar hedge providing complete privacy. Finished walkout basement includes a recreation room, wet bar, fifth bedroom, and full bath — ideal for in-law or nanny suite potential. Additional highlights: new roof (2025), smart home system, EV charger in the double-car garage, and R-60 attic insulation. Steps to Lorne Park GO Station, top-rated Lorne Park Secondary, and the waterfront trails along Lake Ontario.",
             "metadata": {
-                "market_area": "Austin",
-                "property_type": "single_family",
-                "style": "modern_farmhouse",
-                "price_range": "800k-1M",
+                "market_area": "Mississauga",
+                "property_type": "detached",
+                "style": "modern_classic",
+                "price_range": "1.8M-2.2M",
                 "beds": 4,
                 "baths": 3.5,
-                "sqft": 2847
+                "sqft": 3200
             }
         },
         {
-            "content": "Welcome to this exquisitely renovated mid-century gem in the coveted Tarrytown neighborhood. Boasting 3 bedrooms and 2 baths across 1,920 sq ft, this home has been thoughtfully updated while preserving its 1958 character. The open-concept living area features floor-to-ceiling windows flooding the space with natural light, polished concrete floors, and a statement stone fireplace. The gourmet kitchen includes Bosch appliances, custom walnut cabinetry, Calacatta marble countertops, and under-cabinet LED lighting. The private backyard is an urban oasis with mature live oaks, a xeriscaped garden, fire pit seating area, and a detached studio perfect for a home office or art space. New roof (2024), updated electrical panel, and tankless water heater. Walk to Casis Elementary, Tacodeli, and the Hike-and-Bike Trail. This is Tarrytown living at its finest.",
+            "content": "Welcome to this beautifully renovated Victorian semi-detached in the heart of Leslieville, Toronto. Offering 3 bedrooms and 2 baths across 1,650 sq ft, this home blends original 1905 character with contemporary upgrades. The open-concept main floor features exposed brick, original crown moulding, and a chef's kitchen with Bosch appliances, Caesarstone counters, and pendant lighting over a breakfast bar. The second floor houses two generous bedrooms with period-appropriate trim and a modernized 4-piece bath. The third-floor principal suite is a private retreat with skylights, a walk-in closet, and a sleek 3-piece ensuite. The fenced south-facing backyard includes a flagstone patio, built-in planter beds, and a detached garage converted to a fully insulated home office with hydro. New furnace and A/C (2024), updated plumbing, and 200-amp electrical. Walk score of 95 — steps to Gerrard Street East cafes, Greenwood Park, and the Queen East streetcar.",
             "metadata": {
-                "market_area": "Austin",
-                "property_type": "single_family",
-                "style": "mid_century",
-                "price_range": "1M-1.5M",
+                "market_area": "Toronto",
+                "property_type": "semi_detached",
+                "style": "victorian_modern",
+                "price_range": "1.2M-1.5M",
                 "beds": 3,
                 "baths": 2,
-                "sqft": 1920
+                "sqft": 1650
             }
         },
         {
-            "content": "Luxury high-rise living awaits in this stunning 2-bedroom, 2-bath condo at The Independent, Austin's tallest residential tower. At 1,450 sq ft on the 38th floor, this unit delivers breathtaking panoramic views of Lady Bird Lake, the Capitol, and the Hill Country sunset. Features include Eggersmann cabinetry, Miele appliances, Dornbracht fixtures, motorized blackout shades, and engineered European oak floors throughout. The open floor plan seamlessly connects the living, dining, and kitchen areas, perfect for entertaining. Building amenities are unmatched: rooftop infinity pool, sky lounge, state-of-the-art fitness center, resident-only speakeasy bar, guest suites, pet spa, and 24/7 concierge. One reserved parking spot and climate-controlled storage included. Steps from Rainey Street, Congress Avenue, and the Convention Center. HOA includes water, trash, internet, and building insurance.",
+            "content": "Luxury living at KING Toronto — one of the city's most anticipated architectural masterpieces by Bjarke Ingels Group. This 2-bedroom, 2-bath corner suite features 1,380 sq ft of thoughtfully designed space with 10-ft ceilings, floor-to-ceiling windows wrapping two exposures, and unobstructed views of the CN Tower and Toronto skyline. The open-plan kitchen showcases integrated Gaggenau appliances, custom Italian millwork, engineered stone countertops, and a generous island with waterfall edges. Both bedrooms offer ample closet space with custom built-ins. Building amenities rival a five-star hotel: 30,000 sq ft of amenity space including a 75-ft lap pool, hot tub, sauna, outdoor terrace with BBQs, yoga studio, co-working lounge, private dining room, and 24-hour concierge. One parking spot and a locker included. Located at King and Spadina — steps from TIFF Bell Lightbox, the Entertainment District, and the King streetcar. Maintenance fee includes water, heat, and building insurance.",
             "metadata": {
-                "market_area": "Austin",
+                "market_area": "Toronto",
                 "property_type": "condo",
                 "style": "luxury_highrise",
-                "price_range": "700k-900k",
+                "price_range": "1M-1.3M",
                 "beds": 2,
                 "baths": 2,
-                "sqft": 1450
+                "sqft": 1380
             }
         },
         {
-            "content": "Newly constructed 5-bedroom, 4-bath estate on 1.2 acres in the gated community of Rough Hollow in Lakeway. This 3,650 sq ft Mediterranean-inspired residence features a grand two-story foyer with a custom iron staircase, formal dining room with coffered ceilings, and a great room anchored by a floor-to-ceiling limestone fireplace. The gourmet kitchen boasts Wolf and Sub-Zero appliances, a butler's pantry, and 14-ft granite island with seating for six. The owner's retreat occupies the entire east wing with a sitting area, dual walk-in closets, and luxurious bath with heated floors. The outdoor living space is designed for Texas entertaining: full outdoor kitchen, negative-edge pool with spa, putting green, and a covered pavilion with a TV and misting system. Community amenities include a yacht club, marina, fitness center, and miles of trails along Lake Travis.",
+            "content": "Executive 5-bedroom, 4-bath estate on a ravine lot in Vaughan's exclusive Kleinburg community. This 4,100 sq ft custom-built home sits on nearly half an acre with panoramic views of the Humber River valley. The grand foyer features 18-ft ceilings and a sweeping staircase with wrought-iron railings. The chef's kitchen includes a Wolf 6-burner range, Sub-Zero refrigerator, butler's pantry, and marble island seating eight. The main-floor home office with built-in walnut bookcases offers a private retreat. The principal suite spans the entire east wing with a sitting area, dual walk-in closets, and a luxurious ensuite with radiant-heated marble floors and a rainfall shower system. Outdoor entertainment is effortless with an in-ground saltwater pool, pool house with changing room, outdoor kitchen, and covered loggia. The fully finished lower level includes a home theatre, wine cellar, gym, and separate entrance. Minutes to the charming Kleinburg village, McMichael Canadian Art Collection, and Highway 427 for quick access to Pearson Airport.",
             "metadata": {
-                "market_area": "Austin",
-                "property_type": "single_family",
-                "style": "mediterranean",
-                "price_range": "1.5M+",
+                "market_area": "Vaughan",
+                "property_type": "detached",
+                "style": "estate",
+                "price_range": "3M+",
                 "beds": 5,
                 "baths": 4,
-                "sqft": 3650
+                "sqft": 4100
             }
         },
         {
-            "content": "Charming bungalow in East Austin's hottest corridor, just blocks from East 6th Street and the upcoming Oracle campus. This 2-bedroom, 1-bath cottage has been lovingly restored with modern touches: shiplap accent walls, butcher block countertops, a farmhouse sink, matte black hardware, and original refinished hardwood floors. The bright kitchen opens to a generous living area with a vintage brick fireplace. French doors lead to a spacious fenced backyard with a detached garage that could easily convert to an ADU (city pre-approved plans available). The 800 sq ft home sits on a 7,200 sq ft lot — incredible development potential in an area appreciating rapidly. Current Airbnb generating $3,200/month in peak season. Walking distance to Franklin BBQ, Cenote, and Blue Owl Brewing. No HOA, no deed restrictions.",
+            "content": "Move-in ready freehold townhouse in Brampton's sought-after Mount Pleasant community. This 3-bedroom, 2.5-bath home offers 1,850 sq ft of bright living space with 9-ft ceilings on the main floor, a modern open-concept layout, and laminate flooring throughout. The kitchen features stainless steel appliances, granite countertops, an extended island with breakfast bar, and a walk-in pantry. The second-floor laundry room adds convenience, and the principal bedroom includes a 4-piece ensuite and generous walk-in closet. The finished basement provides additional recreation space with a rough-in for a future bathroom. The fully fenced backyard backs onto a green space with no rear neighbours — a rare find in this price range. Tandem double-car garage with inside entry. Close to Mount Pleasant GO, Zum transit, excellent schools, and the Brampton Soccer Centre. Low monthly maintenance covers snow removal and landscaping.",
             "metadata": {
-                "market_area": "Austin",
-                "property_type": "single_family",
-                "style": "bungalow",
-                "price_range": "400k-600k",
-                "beds": 2,
-                "baths": 1,
-                "sqft": 800
+                "market_area": "Brampton",
+                "property_type": "townhouse",
+                "style": "contemporary",
+                "price_range": "750k-900k",
+                "beds": 3,
+                "baths": 2.5,
+                "sqft": 1850
             }
         }
     ],
     "instagram_captions": [
         {
-            "content": "✨ Just Listed in Dripping Springs ✨\n\nModern farmhouse meets Texas luxury on this quarter-acre paradise. 4 beds, soaring ceilings, chef's kitchen with Thermador everything, and a backyard that'll make your neighbors jealous 🏊‍♂️\n\nHeated saltwater pool • Outdoor kitchen • Tesla Powerwall\n\nThis one won't make it to the weekend. DM for a private showing 📩\n\n#AustinRealEstate #DrippingSprings #ModernFarmhouse #LuxuryLiving #TexasHomes #JustListed #AustinLuxury #HillCountryLiving",
+            "content": "✨ Just Listed in Lorne Park, Mississauga ✨\n\nDetached on a premium lot with Miele kitchen, spa-inspired ensuite, and a backyard that feels like a private resort 🌿\n\n4 beds • 3.5 baths • EV charger • Walkout basement\n\nSteps to GO transit and Lake Ontario trails. DM for a private showing 📩\n\n#MississaugaRealEstate #LornePark #DetachedHome #GTAHomes #JustListed #LuxuryLiving #OntarioRealEstate #TorontoSuburbs",
             "metadata": {
                 "style": "luxury",
                 "engagement_type": "just_listed",
-                "market_area": "Austin"
+                "market_area": "Mississauga"
             }
         },
         {
-            "content": "POV: You just found your forever home in Tarrytown 🏡\n\nMid-century charm meets modern luxury in this 3BR beauty. Floor-to-ceiling windows, Calacatta marble kitchen, and a backyard studio that's calling all the WFH crowd.\n\nThe kind of home that makes you cancel your apartment lease immediately 😏\n\nLink in bio for the full tour ⬆️\n\n#Tarrytown #AustinTX #MidCenturyModern #DreamHome #AustinRealtor #HomeGoals #RealEstateAustin",
+            "content": "POV: You just found your dream home in Leslieville 🏡\n\nVictorian charm meets modern living in this 3BR semi with exposed brick, chef's kitchen, and a converted garage office for the WFH crowd.\n\nWalk score: 95. Your car might get jealous 😏\n\nLink in bio for the full tour ⬆️\n\n#Leslieville #TorontoHomes #SemiDetached #DreamHome #TorontoRealtor #HomeGoals #GTARealEstate",
             "metadata": {
                 "style": "aspirational",
                 "engagement_type": "lifestyle",
-                "market_area": "Austin"
+                "market_area": "Toronto"
             }
         },
         {
-            "content": "38th floor views hit different 🌆\n\nJust listed this stunning 2BR at The Independent — Austin's tallest tower. Every sunset is a private show from your living room.\n\nRooftop infinity pool • Sky lounge • Speakeasy bar\n\nCity living, elevated. Literally.\n\nDM 'VIEWS' for pricing and availability 👇\n\n#TheIndependent #AustinCondo #CityViews #LuxuryCondo #HighRiseLiving #AustinSkyline #DowntownAustin #RealEstate",
+            "content": "CN Tower views from your living room 🌆\n\nJust listed this corner suite at KING Toronto — Bjarke Ingels' architectural masterpiece. 2BR, 10-ft ceilings, Gaggenau kitchen, and 30,000 sq ft of amenities.\n\nCity living, elevated. Literally.\n\nDM 'KING' for details 👇\n\n#KINGToronto #TorontoCondo #CityViews #LuxuryCondo #HighRiseLiving #TorontoSkyline #DowntownToronto #RealEstate",
             "metadata": {
                 "style": "urban_luxury",
                 "engagement_type": "just_listed",
-                "market_area": "Austin"
+                "market_area": "Toronto"
             }
         },
         {
-            "content": "🔑 SOLD over asking in 3 days!\n\nSo proud of my clients who trusted the process on this East Austin gem. From first showing to closing — we moved fast and won in a multiple-offer situation.\n\nThinking about selling? The spring market is HERE and buyers are ready. Let's chat about your home's value 💬\n\nFree market analysis → Link in bio\n\n#SoldOverAsking #EastAustin #RealEstateAgent #SellerSuccess #AustinMarket #JustSold #RealEstateLife",
+            "content": "🔑 SOLD over asking in 4 days!\n\nSo proud of my clients who trusted the process on this Brampton townhouse. Multiple offers, smooth closing, and a very happy family moving in before the school year.\n\nThinking about selling? The GTA market is moving. Let's chat about your home's value 💬\n\nFree market analysis → Link in bio\n\n#SoldOverAsking #Brampton #RealEstateAgent #SellerSuccess #GTAMarket #JustSold #RealEstateLife",
             "metadata": {
                 "style": "social_proof",
                 "engagement_type": "just_sold",
-                "market_area": "Austin"
+                "market_area": "Brampton"
             }
         },
         {
-            "content": "Market update you actually need to see 📊\n\nAustin median home price: $565K (up 3.2% YoY)\nAvg days on market: 42\nInventory: Still low in West Austin\n\nWhat this means for you:\n→ Sellers: Price right and you'll have offers in a week\n→ Buyers: Get pre-approved NOW before spring competition heats up\n\nQuestions? Drop them below 👇\n\n#AustinMarketUpdate #RealEstateData #HomeBuying #AustinHousing #MarketTrends #RealEstateInvesting",
+            "content": "GTA Market Update 📊\n\nAverage GTA home price: $973K\nAvg days on market: 38\n5-year fixed rate: 4.94%\n\nWhat this means for you:\n→ Sellers: Well-priced homes are still moving fast in desirable pockets\n→ Buyers: Rate drops mean more purchasing power — get pre-approved now\n\nQuestions? Drop them below 👇\n\n#GTAMarketUpdate #TorontoRealEstate #HomeBuying #OntarioHousing #MarketTrends #RealEstateInvesting",
             "metadata": {
                 "style": "educational",
                 "engagement_type": "market_update",
-                "market_area": "Austin"
+                "market_area": "GTA"
             }
         }
     ],
     "cold_emails": [
         {
-            "content": "Subject: Your home on Elm Creek — what it's worth today\n\nHi [Name],\n\nI noticed your beautiful home on Elm Creek Drive when I sold a property two streets over last month. That sale closed at $847,000 — 12% above the 2023 comp.\n\nThe spring market is shaping up to be strong for your neighborhood. Low inventory plus high buyer demand means homes like yours are getting premium offers.\n\nWould you be open to a quick 15-minute call this week? I'd love to share a complimentary market analysis specific to your property — no strings attached.\n\nBest,\n[Agent Name]\nGenEstate Realty",
+            "content": "Subject: Your home on Lakeshore Rd — what it's worth today\n\nHi [Name],\n\nI noticed your beautiful home on Lakeshore Road when I represented a buyer two streets over last month. That sale closed at $1,475,000 — 8% above the neighbourhood average.\n\nThe spring market in Oakville is shaping up well. Inventory on premium lots remains tight, and detached homes near the lake are seeing strong demand from move-up buyers.\n\nWould you be open to a quick 15-minute call this week? I'd love to share a complimentary Comparative Market Analysis specific to your property — no strings attached.\n\nBest,\n[Agent Name]\nGenEstate Realty",
             "metadata": {
                 "email_type": "seller_prospecting",
                 "tone": "professional",
-                "market_area": "Austin"
+                "market_area": "Oakville"
             }
         },
         {
-            "content": "Subject: 3 homes in Westlake you haven't seen yet\n\nHi [Name],\n\nI know the Zillow scroll can feel endless, so I wanted to send three off-market opportunities in Westlake that match what you described:\n\n1. 4BR/3BA on 0.5 acres, pool, $1.1M — seller is testing the market quietly\n2. 3BR/2BA updated ranch, $875K — estate sale, flexible on timing\n3. 5BR/4BA new build, $1.4M — builder offering $25K in closing cost credits\n\nWant me to set up private showings for any of these? I can arrange all three in a single Saturday morning.\n\nLooking forward to hearing from you,\n[Agent Name]",
+            "content": "Subject: 3 homes in Markham you haven't seen yet\n\nHi [Name],\n\nI know the Realtor.ca scroll can feel endless, so I wanted to send three opportunities in Markham that match your criteria:\n\n1. 4BR/3BA detached in Unionville, $1.35M — seller is testing the market quietly\n2. 3BR/2.5BA townhouse near HWY 7, $895K — estate sale, flexible on closing\n3. 5BR/4BA new build in Cornell, $1.6M — builder offering $20K in upgrade credits\n\nWant me to arrange private showings for any of these? I can coordinate all three in a single Saturday morning.\n\nLooking forward to hearing from you,\n[Agent Name]",
             "metadata": {
                 "email_type": "buyer_nurture",
                 "tone": "consultative",
-                "market_area": "Austin"
+                "market_area": "Markham"
             }
         },
         {
-            "content": "Subject: Quick question about [Street Name]\n\nHi [Name],\n\nI hope this finds you well. I'm reaching out because I have a qualified buyer actively searching in your neighborhood — specifically looking for a [beds]BR home with a large backyard.\n\nBefore I expand their search, I wanted to ask: have you or any of your neighbors thought about selling? Sometimes the best deals happen before a home ever hits the MLS.\n\nEither way, I'd love to be a resource for you. I live in the area and track every sale — happy to share insights anytime.\n\nWarm regards,\n[Agent Name]",
+            "content": "Subject: Quick question about [Street Name]\n\nHi [Name],\n\nI hope this finds you well. I'm reaching out because I have a pre-approved buyer actively searching in your neighbourhood — specifically looking for a [beds]BR detached with a finished basement and backyard.\n\nBefore I expand their search to other areas, I wanted to ask: have you or any of your neighbours thought about selling? Some of the best transactions I've facilitated happened before a home ever hit the MLS.\n\nEither way, I'd love to be a resource for you. I live in the area and track every sale on your street — happy to share insights anytime.\n\nWarm regards,\n[Agent Name]",
             "metadata": {
                 "email_type": "pocket_listing",
                 "tone": "neighborly",
-                "market_area": "Austin"
+                "market_area": "Toronto"
             }
         }
     ],

@@ -31,6 +31,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# System dependencies for camelot-py (PDF table extraction)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ghostscript \
+    libgl1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Create non-root user for security
 RUN groupadd --gid 1000 appgroup && \
     useradd --uid 1000 --gid appgroup --shell /bin/bash --create-home appuser
