@@ -7,7 +7,7 @@ import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
 import { fetchListing, SavedListing } from "@/lib/api";
 
-type TabKey = "mls" | "instagram" | "email" | "keypoints";
+type TabKey = "mls" | "instagram" | "email" | "keypoints" | "staging";
 
 export default function ListingDetailPage({
     params,
@@ -69,6 +69,9 @@ export default function ListingDetailPage({
         { key: "instagram", label: "Instagram", icon: "camera_alt" },
         { key: "email", label: "Email", icon: "mail" },
         { key: "keypoints", label: "Key Points", icon: "verified" },
+        ...(listing?.staging_images && listing.staging_images.length > 0
+            ? [{ key: "staging" as TabKey, label: "Staging", icon: "photo_library" }]
+            : []),
     ];
 
     const getTabContent = (): string => {
@@ -82,6 +85,10 @@ export default function ListingDetailPage({
                 return `Subject: ${listing.email_subject_line}\n\n${listing.email_body || ""}`;
             case "keypoints":
                 return listing.key_selling_points.map((p) => `• ${p}`).join("\n");
+            case "staging":
+                return "";
+            default:
+                return "";
         }
     };
 
@@ -314,6 +321,51 @@ export default function ListingDetailPage({
                                             )
                                         )}
                                     </ul>
+                                </div>
+                            )}
+
+                            {/* Staging Photos Tab */}
+                            {activeTab === "staging" && listing.staging_images && listing.staging_images.length > 0 && (
+                                <div>
+                                    <div className="border-b border-white/10 pb-12 mb-16">
+                                        <span className="text-[9px] uppercase tracking-[0.5em] font-medium text-[var(--color-gold)] block mb-2">
+                                            AI-Staged Photos
+                                        </span>
+                                        <h3 className="text-5xl font-serif italic font-light text-[var(--color-cream)]">
+                                            {shortAddress(listing.address)}
+                                        </h3>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                        {listing.staging_images.map((img, i) => (
+                                            <div key={i} className="bg-[#111620] border border-white/5 rounded-lg overflow-hidden">
+                                                <div className="relative aspect-video">
+                                                    <img
+                                                        src={img.staged_url}
+                                                        alt={`Staged ${img.room_type}`}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                </div>
+                                                <div className="p-4 flex items-center justify-between">
+                                                    <div>
+                                                        <p className="text-[var(--color-cream)] text-sm font-medium">
+                                                            {img.room_type}
+                                                        </p>
+                                                        <p className="text-[var(--color-cream-muted)] text-xs opacity-60">
+                                                            {img.style} style
+                                                        </p>
+                                                    </div>
+                                                    <a
+                                                        href={img.staged_url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-[var(--color-gold)] hover:text-white transition-colors"
+                                                    >
+                                                        <span className="material-symbols-outlined text-sm">open_in_new</span>
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
                             )}
                         </div>

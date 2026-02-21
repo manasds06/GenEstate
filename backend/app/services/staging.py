@@ -32,7 +32,7 @@ settings = get_settings()
 client = genai.Client(api_key=settings.GOOGLE_API_KEY)
 
 # The image-capable model (per Gemini API docs)
-IMAGE_MODEL = "gemini-3-pro-image-preview"
+IMAGE_MODEL = settings.IMAGE_MODEL
 
 # The vision model for room detection (regular Gemini works for vision)
 VISION_MODEL = settings.GEMINI_MODEL  # gemini-2.5-flash — supports vision

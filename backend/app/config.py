@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "models/gemini-embedding-001"
     EMBEDDING_DIMENSIONS: int = 3072
     GEMINI_MODEL: str = "gemini-2.5-flash"
+    IMAGE_MODEL: str = "gemini-2.5-flash-image"
 
     # -------------------------------------------------------------------------
     # RAG Configuration

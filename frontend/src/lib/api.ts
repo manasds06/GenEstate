@@ -246,3 +246,130 @@ export async function fetchStagingJobs(): Promise<StagingJobResponse[]> {
 
     return res.json();
 }
+
+// =============================================================================
+// Market Intelligence API (User-Facing)
+// =============================================================================
+
+export interface BocRates {
+    five_year_fixed: number | null;
+    one_to_three_year_fixed: number | null;
+    variable_rate: number | null;
+    overnight_rate: number | null;
+    as_of: string;
+}
+
+export interface AreaOverall {
+    avg_price: number | null;
+    sales: number | null;
+    active_listings: number | null;
+    dom: number | null;
+    new_listings: number | null;
+}
+
+export interface AreaByType {
+    type: string;
+    avg_price: number | null;
+    sales: number | null;
+    dom: number | null;
+}
+
+export interface AreaStats {
+    area: string;
+    overall: AreaOverall;
+    by_type: AreaByType[];
+}
+
+export interface CreaStats {
+    avg_price: number | null;
+    sales_mom_pct: number | null;
+    sales_yoy_pct: number | null;
+    new_listings_mom_pct: number | null;
+    hpi_yoy_pct: number | null;
+    hpi_mom_pct: number | null;
+    sales_to_new_listings_ratio: number | null;
+    months_of_inventory: number | null;
+    avg_price_yoy_pct: number | null;
+}
+
+export interface MarketInsights {
+    rates: BocRates | null;
+    national_stats: CreaStats | null;
+    area_stats: AreaStats | null;
+    available_areas: string[];
+}
+
+export async function fetchMarketInsights(area?: string): Promise<MarketInsights> {
+    const params = area ? `?area=${encodeURIComponent(area)}` : "";
+    const res = await fetch(`${API_URL}/api/v1/market/insights${params}`, {
+        headers: authHeaders(),
+    });
+
+    if (!res.ok) {
+        throw new ApiError("Failed to load market insights.", res.status);
+    }
+
+    return res.json();
+}
+
+export async function fetchMarketAreas(): Promise<string[]> {
+    const res = await fetch(`${API_URL}/api/v1/market/areas`, {
+        headers: authHeaders(),
+    });
+
+    if (!res.ok) {
+        throw new ApiError("Failed to load market areas.", res.status);
+    }
+
+    const data = await res.json();
+    return data.areas;
+}
+
+// =============================================================================
+// Market Data Admin API (Data Source Monitoring)
+// =============================================================================
+
+export interface MarketSourceStatus {
+    last_refresh: string | null;
+    chunks: number;
+    stale: boolean;
+}
+
+export interface MarketDataStatus {
+    status: string;
+    sources: {
+        bank_of_canada: MarketSourceStatus;
+        crea: MarketSourceStatus;
+        trreb: MarketSourceStatus;
+    };
+}
+
+export interface MarketRefreshResult {
+    message: string;
+    results: Record<string, { status: string; chunks?: number; areas?: number; age_hours?: number }>;
+}
+
+export async function fetchMarketStatus(): Promise<MarketDataStatus> {
+    const res = await fetch(`${API_URL}/api/market/status`, {
+        headers: authHeaders(),
+    });
+
+    if (!res.ok) {
+        throw new ApiError("Failed to load market data status.", res.status);
+    }
+
+    return res.json();
+}
+
+export async function refreshMarketData(): Promise<MarketRefreshResult> {
+    const res = await fetch(`${API_URL}/api/market/refresh`, {
+        method: "POST",
+        headers: authHeaders(),
+    });
+
+    if (!res.ok) {
+        throw new ApiError("Market data refresh failed.", res.status);
+    }
+
+    return res.json();
+}

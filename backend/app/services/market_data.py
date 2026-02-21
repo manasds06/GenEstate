@@ -48,63 +48,92 @@ _CACHE_DIR.mkdir(exist_ok=True)
 # =============================================================================
 
 BOC_VALET_URL = "https://www.bankofcanada.ca/valet/observations"
+
+# Verified working series IDs (tested 2026-02-20)
 BOC_SERIES = {
-    "V80691311": "5-Year Fixed",
-    "V80691312": "3-Year Fixed",
-    "V80691313": "1-Year Fixed",
+    "V122667786": "5-Year Fixed (Uninsured)",
+    "V122667784": "1–3 Year Fixed (Uninsured)",
+    "V122667782": "Variable Rate (Uninsured)",
     "V39079": "BoC Overnight Rate",
 }
 
 
-async def fetch_boc_rates() -> str | None:
+async def fetch_boc_rates() -> tuple[str, dict] | None:
     """
     Fetch latest Canadian mortgage rates from the Bank of Canada Valet API.
 
-    Returns:
-        Markdown-formatted rate summary, or None if fetch fails.
-    """
-    series_ids = ",".join(BOC_SERIES.keys())
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    month_ago = (datetime.now(timezone.utc) - timedelta(days=60)).strftime("%Y-%m-%d")
+    Each series is fetched individually because the Valet API
+    returns 404 when mixing some series ID formats in a single call.
 
-    url = f"{BOC_VALET_URL}/{series_ids}/json"
-    params = {"start_date": month_ago, "end_date": today}
+    Returns:
+        Tuple of (markdown_text, structured_rates_dict), or None if all fail.
+        The structured dict is stored in metadata for the zero-LLM insights API.
+    """
+    raw_rates: dict[str, float | None] = {}
+    as_of_date = ""
+
+    # Map from series ID → structured key name
+    SERIES_TO_KEY = {
+        "V122667786": "five_year_fixed",
+        "V122667784": "one_to_three_year_fixed",
+        "V122667782": "variable_rate",
+        "V39079": "overnight_rate",
+    }
 
     try:
         async with httpx.AsyncClient(timeout=30) as client:
-            resp = await client.get(url, params=params)
-            resp.raise_for_status()
-            data = resp.json()
+            for series_id, label in BOC_SERIES.items():
+                try:
+                    url = f"{BOC_VALET_URL}/{series_id}/json"
+                    resp = await client.get(url, params={"recent": "1"})
+                    resp.raise_for_status()
+                    data = resp.json()
 
-        observations = data.get("observations", [])
-        if not observations:
-            logger.warning("⚠️ Bank of Canada returned no observations")
+                    observations = data.get("observations", [])
+                    if observations:
+                        latest = observations[-1]
+                        val_str = latest.get(series_id, {}).get("v")
+                        as_of_date = latest.get("d", as_of_date)
+                        raw_rates[SERIES_TO_KEY[series_id]] = (
+                            float(val_str) if val_str else None
+                        )
+                except Exception as e:
+                    logger.warning(f"⚠️ BoC series {series_id} failed: {e}")
+                    raw_rates[SERIES_TO_KEY[series_id]] = None
+
+        if not any(v is not None for v in raw_rates.values()):
+            logger.warning("⚠️ Bank of Canada: all series returned no data")
             return None
 
-        # Get the most recent observation for each series
-        latest = observations[-1]
-        prev = observations[-5] if len(observations) >= 5 else observations[0]
-        date_str = latest.get("d", today)
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
-        # Build Markdown table
+        # Build Markdown for RAG embedding
         lines = [
-            f"## Canadian Mortgage Rates ({date_str})",
+            f"## Canadian Mortgage Rates ({as_of_date or today})",
             "",
-            "| Term | Rate | Previous |",
-            "|------|------|----------|",
+            "| Term | Rate |",
+            "|------|------|",
         ]
-
         for series_id, label in BOC_SERIES.items():
-            current_val = latest.get(series_id, {}).get("v", "N/A")
-            prev_val = prev.get(series_id, {}).get("v", "N/A")
-            lines.append(f"| {label} | {current_val}% | {prev_val}% |")
+            key = SERIES_TO_KEY[series_id]
+            val = raw_rates.get(key)
+            lines.append(f"| {label} | {val}% |" if val else f"| {label} | N/A |")
 
         lines.append("")
         lines.append("Source: Bank of Canada Valet API")
-
         text_content = "\n".join(lines)
-        logger.info(f"✅ Fetched Bank of Canada rates ({date_str})")
-        return text_content
+
+        # Build structured dict for the insights API
+        structured = {
+            "five_year_fixed": raw_rates.get("five_year_fixed"),
+            "one_to_three_year_fixed": raw_rates.get("one_to_three_year_fixed"),
+            "variable_rate": raw_rates.get("variable_rate"),
+            "overnight_rate": raw_rates.get("overnight_rate"),
+            "as_of": as_of_date or today,
+        }
+
+        logger.info(f"✅ Fetched Bank of Canada rates: {structured}")
+        return text_content, structured
 
     except Exception as e:
         logger.error(f"❌ Bank of Canada fetch failed: {e}")
@@ -112,109 +141,191 @@ async def fetch_boc_rates() -> str | None:
 
 
 # =============================================================================
-# 2. CREA STATS — National + Board-Level Housing Stats
+# 2. CREA STATS — National Housing Stats (from stats.crea.ca)
 # =============================================================================
 
-CREA_HPI_URL = "https://creastats.crea.ca/api/mls-hpi/download"
+CREA_STATS_URL = "https://stats.crea.ca/en-CA/"
 
 
-async def fetch_crea_stats() -> str | None:
+async def fetch_crea_stats() -> tuple[str, dict] | None:
     """
-    Fetch CREA MLS HPI data and national housing stats.
+    Scrape CREA national housing statistics from stats.crea.ca.
 
-    Downloads the publicly available MLS Home Price Index data
-    and formats it as Markdown for embedding.
+    CREA moved their stats to a separate subdomain. The page contains a news
+    release with key national metrics embedded in prose text. We extract
+    them via regex and return both markdown and a structured dict.
 
     Returns:
-        Markdown-formatted stats summary, or None if fetch fails.
+        (markdown_text, structured_dict) or None if scraping fails.
     """
     try:
+        from bs4 import BeautifulSoup
+        import re
+
         async with httpx.AsyncClient(timeout=60, follow_redirects=True) as client:
-            # Try the main CREA stats page for summary data
             resp = await client.get(
-                "https://creastats.crea.ca/api/board-summary",
-                headers={"Accept": "application/json"},
+                CREA_STATS_URL,
+                headers={
+                    "User-Agent": (
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                        "AppleWebKit/537.36 (KHTML, like Gecko) "
+                        "Chrome/120.0.0.0 Safari/537.36"
+                    ),
+                    "Accept": "text/html,application/xhtml+xml",
+                },
             )
+            resp.raise_for_status()
 
-            if resp.status_code == 200:
-                data = resp.json()
-                return _format_crea_board_data(data)
+        soup = BeautifulSoup(resp.text, "lxml")
 
-            # Fallback: try the downloadable Excel HPI data
-            logger.info("📊 Trying CREA HPI Excel download...")
-            resp = await client.get(CREA_HPI_URL)
+        # Extract all text from paragraphs and list items
+        raw_text = "\n".join(
+            el.get_text(" ", strip=True)
+            for el in soup.find_all(["p", "li", "h2", "h3"])
+            if el.get_text(strip=True)
+        )
 
-            if resp.status_code == 200:
-                return _parse_crea_excel(resp.content)
-
-        logger.warning("⚠️ CREA data unavailable — both endpoints failed")
-        return None
-
-    except Exception as e:
-        logger.error(f"❌ CREA fetch failed: {e}")
-        return None
-
-
-def _format_crea_board_data(data: dict) -> str:
-    """Format CREA board summary JSON into Markdown."""
-    now = datetime.now(timezone.utc).strftime("%B %Y")
-
-    lines = [
-        f"## CREA National Housing Statistics ({now})",
-        "",
-    ]
-
-    # Handle both list and dict formats from the API
-    boards = data if isinstance(data, list) else data.get("boards", [data])
-
-    for board in boards:
-        name = board.get("board_name", board.get("name", "National"))
-        lines.append(f"### {name}")
-        lines.append("")
-        lines.append("| Metric | Value |")
-        lines.append("|--------|-------|")
-
-        metrics = {
-            "avg_price": "Average Price",
-            "median_price": "Median Price",
-            "sales": "Total Sales",
-            "new_listings": "New Listings",
-            "active_listings": "Active Listings",
-            "months_of_inventory": "Months of Inventory",
-        }
-
-        for key, label in metrics.items():
-            val = board.get(key, "N/A")
-            if isinstance(val, (int, float)) and "price" in key:
-                val = f"${val:,.0f}"
-            lines.append(f"| {label} | {val} |")
-
-        lines.append("")
-
-    lines.append("Source: Canadian Real Estate Association (CREA)")
-    return "\n".join(lines)
-
-
-def _parse_crea_excel(file_bytes: bytes) -> str | None:
-    """Parse CREA HPI Excel data into Markdown."""
-    try:
-        df = pd.read_excel(BytesIO(file_bytes), engine="openpyxl")
-
-        if df.empty:
+        if len(raw_text) < 200:
+            logger.warning("⚠️ CREA: page returned insufficient text")
             return None
+
+        # ── Parse key metrics from the prose via regex ──
+
+        structured: dict = {}
+
+        # National average sale price (e.g., "$652,941")
+        m = re.search(
+            r"national average (?:sale |home )?price was \$?([\d,]+)",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            structured["avg_price"] = int(m.group(1).replace(",", ""))
+
+        # MoM sales change (e.g., "fell 5.8%" or "rose 3.2%")
+        m = re.search(
+            r"(?:home )?sales (?:declined|fell|dropped|rose|increased|gained) "
+            r"([\d.]+)%\s*(?:on a )?(?:month-over-month|m/m)",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            val = float(m.group(1))
+            matched = m.group(0).lower()
+            if any(w in matched for w in ["declined", "fell", "dropped"]):
+                val = -val
+            structured["sales_mom_pct"] = val
+
+        # YoY sales activity
+        m = re.search(
+            r"(?:activity|sales)\s+came in\s+([\d.]+)%\s+(below|above).*?year",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            val = float(m.group(1))
+            structured["sales_yoy_pct"] = -val if m.group(2).lower() == "below" else val
+
+        # New listings MoM (e.g., "jumped 7.3%")
+        m = re.search(
+            r"newly listed [\w\s]*(?:jumped|rose|fell|declined|gained|increased) "
+            r"([\d.]+)%",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            val = float(m.group(1))
+            matched = m.group(0).lower()
+            if any(w in matched for w in ["fell", "declined"]):
+                val = -val
+            structured["new_listings_mom_pct"] = val
+
+        # MLS HPI YoY
+        m = re.search(
+            r"HPI.*?(?:was )?(?:down|up) ([\d.]+)%.*?(?:year-over-year|on a year)",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            val = float(m.group(1))
+            if "down" in m.group(0).lower():
+                val = -val
+            structured["hpi_yoy_pct"] = val
+
+        # MLS HPI MoM
+        m = re.search(
+            r"HPI.*?(?:fell|rose|dropped|increased|gained) (?:by )?([\d.]+)%.*?(?:month-over-month|m/m)",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            val = float(m.group(1))
+            matched = m.group(0).lower()
+            if any(w in matched for w in ["fell", "dropped"]):
+                val = -val
+            structured["hpi_mom_pct"] = val
+
+        # Sales-to-new-listings ratio
+        m = re.search(
+            r"sales-to-new listings ratio\s+(?:dropped to|rose to|was|at)\s+([\d.]+)%",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            structured["sales_to_new_listings_ratio"] = float(m.group(1))
+
+        # Months of inventory
+        m = re.search(
+            r"([\d.]+) months of inventory",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            structured["months_of_inventory"] = float(m.group(1))
+
+        # Average price YoY change
+        m = re.search(
+            r"national average [\w\s]*?price\s+(?:dipping|was down|rose|was up|increased)\s+([\d.]+)%",
+            raw_text, re.IGNORECASE
+        )
+        if m:
+            val = float(m.group(1))
+            matched = m.group(0).lower()
+            if any(w in matched for w in ["dipping", "down", "fell"]):
+                val = -val
+            structured["avg_price_yoy_pct"] = val
+
+        if not structured:
+            logger.warning("⚠️ CREA: no stats parsed from page text")
+            return None
+
+        # ── Build markdown for RAG ──
 
         now = datetime.now(timezone.utc).strftime("%B %Y")
         lines = [
-            f"## CREA MLS Home Price Index ({now})",
+            f"## CREA National Housing Statistics ({now})",
             "",
-            df.tail(12).to_markdown(index=False),
-            "",
-            "Source: CREA MLS® HPI",
+            "| Metric | Value |",
+            "|--------|-------|",
         ]
-        return "\n".join(lines)
+
+        field_labels = {
+            "avg_price": ("National Average Price", lambda v: f"${v:,}"),
+            "sales_mom_pct": ("Sales MoM Change", lambda v: f"{v:+.1f}%"),
+            "sales_yoy_pct": ("Sales YoY Change", lambda v: f"{v:+.1f}%"),
+            "new_listings_mom_pct": ("New Listings MoM", lambda v: f"{v:+.1f}%"),
+            "hpi_yoy_pct": ("MLS HPI YoY", lambda v: f"{v:+.1f}%"),
+            "hpi_mom_pct": ("MLS HPI MoM", lambda v: f"{v:+.1f}%"),
+            "sales_to_new_listings_ratio": ("Sales-to-Listings Ratio", lambda v: f"{v:.1f}%"),
+            "months_of_inventory": ("Months of Inventory", lambda v: f"{v:.1f}"),
+            "avg_price_yoy_pct": ("Avg Price YoY Change", lambda v: f"{v:+.1f}%"),
+        }
+
+        for key, (label, fmt) in field_labels.items():
+            if key in structured:
+                lines.append(f"| {label} | {fmt(structured[key])} |")
+
+        lines.append("")
+        lines.append("Source: Canadian Real Estate Association (CREA)")
+
+        text_content = "\n".join(lines)
+        logger.info(f"✅ Scraped CREA stats: {structured}")
+        return text_content, structured
 
     except Exception as e:
-        logger.error(f"❌ CREA Excel parsing failed: {e}")
+        logger.error(f"❌ CREA scraping failed: {e}")
         return None
 
 
@@ -222,7 +333,7 @@ def _parse_crea_excel(file_bytes: bytes) -> str | None:
 # 3. TRREB MARKETWATCH — GTA Area Breakdowns
 # =============================================================================
 
-TRREB_MARKET_WATCH_URL = "https://trreb.ca/market-news/market-watch"
+TRREB_MARKET_WATCH_URL = "https://trreb.ca/market-data/market-watch/"
 
 
 async def fetch_trreb_data() -> list[dict] | None:
@@ -365,22 +476,23 @@ async def _gemini_extract_trreb(pdf_path: Path) -> list[dict] | None:
         if len(raw_text.strip()) < 100:
             return None
 
-        # Use Gemini to structure the raw text
+        # Use Gemini to structure the raw text — runs ONCE at ingestion
+        # time so the GET endpoint can be zero-LLM
         from google import genai
         from google.genai import types
 
         client = genai.Client(api_key=settings.GOOGLE_API_KEY)
 
         prompt = f"""Extract the GTA real estate market data from this text.
-Output a JSON array where each element has:
-- "area": city/region name
-- "property_type": "All" or specific type
-- "avg_price": average price as integer
-- "sales": number of sales as integer
-- "active_listings": number as integer
-- "dom": average days on market as integer
+Output a JSON array. Group data BY AREA. Each area element has:
+- "area": city/region name (e.g., "Toronto", "Mississauga", "GTA")
+- "overall": {{"avg_price": int, "sales": int, "active_listings": int, "dom": int, "new_listings": int}}
+- "by_type": array of {{"type": str, "avg_price": int, "sales": int, "dom": int}}
+  where type is one of: "Detached", "Semi-Detached", "Townhouse", "Condo"
 
-Only include data you can clearly identify. Do not guess.
+For "by_type", only include types you can clearly identify in the data.
+For "overall", use the "All Home Types" or aggregate row.
+Use null for any value you cannot determine. Do not guess.
 
 RAW TEXT:
 {raw_text[:4000]}"""
@@ -402,7 +514,11 @@ RAW TEXT:
                     "area": item.get("area", "GTA"),
                     "content": _area_dict_to_markdown(item),
                     "source": "trreb_gemini",
-                    **item,
+                    "structured_stats": {
+                        "area": item.get("area", "GTA"),
+                        "overall": item.get("overall", {}),
+                        "by_type": item.get("by_type", []),
+                    },
                 }
                 for item in parsed
             ]
@@ -628,8 +744,9 @@ async def refresh_market_data(db: AsyncSession) -> dict:
 
     if boc_last is None or (now - boc_last) > boc_ttl:
         logger.info("🏦 Refreshing Bank of Canada rates...")
-        boc_text = await fetch_boc_rates()
-        if boc_text:
+        boc_result = await fetch_boc_rates()
+        if boc_result:
+            boc_text, structured_rates = boc_result
             await _delete_stale_source(db, "bank_of_canada")
             ids = await ingest_text(
                 db=db,
@@ -640,6 +757,7 @@ async def refresh_market_data(db: AsyncSession) -> dict:
                     "data_type": "mortgage_rates",
                     "area": "Canada",
                     "refresh_ts": refresh_ts,
+                    "structured_rates": structured_rates,
                 },
             )
             results["boc"] = {"chunks": len(ids), "status": "refreshed"}
@@ -654,8 +772,9 @@ async def refresh_market_data(db: AsyncSession) -> dict:
 
     if crea_last is None or (now - crea_last) > market_ttl:
         logger.info("📊 Refreshing CREA stats...")
-        crea_text = await fetch_crea_stats()
-        if crea_text:
+        crea_result = await fetch_crea_stats()
+        if crea_result:
+            crea_text, structured_national = crea_result
             await _delete_stale_source(db, "crea")
             ids = await ingest_text(
                 db=db,
@@ -663,9 +782,10 @@ async def refresh_market_data(db: AsyncSession) -> dict:
                 doc_type=DocType.MARKET_REPORT,
                 metadata={
                     "source": "crea",
-                    "data_type": "board_stats",
-                    "area": "GTA",
+                    "data_type": "national_stats",
+                    "area": "Canada",
                     "refresh_ts": refresh_ts,
+                    "structured_national": structured_national,
                 },
             )
             results["crea"] = {"chunks": len(ids), "status": "refreshed"}
@@ -685,6 +805,7 @@ async def refresh_market_data(db: AsyncSession) -> dict:
             total_chunks = 0
             for area_data in trreb_areas:
                 area_name = area_data.get("area", "GTA")
+                structured = area_data.get("structured_stats", {})
                 ids = await ingest_text(
                     db=db,
                     content=area_data["content"],
@@ -693,8 +814,8 @@ async def refresh_market_data(db: AsyncSession) -> dict:
                         "source": "trreb",
                         "data_type": "area_stats",
                         "area": area_name,
-                        "property_type": area_data.get("property_type", "All"),
                         "refresh_ts": refresh_ts,
+                        "structured_stats": structured,
                     },
                 )
                 total_chunks += len(ids)
@@ -739,3 +860,125 @@ async def get_market_status(db: AsyncSession) -> dict:
         }
 
     return status
+
+
+# =============================================================================
+# 7. ZERO-LLM INSIGHTS QUERIES (reads pre-computed JSON from metadata)
+# =============================================================================
+
+async def get_structured_boc_rates(db: AsyncSession) -> dict | None:
+    """
+    Read pre-computed BoC rates from the knowledge_documents metadata.
+
+    This is a pure DB query — no LLM calls. The structured data was
+    stored during ingestion by fetch_boc_rates().
+
+    Returns:
+        Dict like {"five_year_fixed": 4.31, "overnight_rate": 2.25, "as_of": "2025-12-01"}
+        or None if no rates have been ingested yet.
+    """
+    result = await db.execute(
+        text("""
+            SELECT metadata->'structured_rates' as rates
+            FROM knowledge_documents
+            WHERE metadata->>'source' = 'bank_of_canada'
+              AND metadata->'structured_rates' IS NOT NULL
+            ORDER BY (metadata->>'refresh_ts')::timestamptz DESC
+            LIMIT 1
+        """)
+    )
+    row = result.scalar()
+    return row if row else None
+
+
+async def get_structured_area_stats(db: AsyncSession, area: str) -> dict | None:
+    """
+    Read pre-computed TRREB area stats from knowledge_documents metadata.
+
+    Uses case-insensitive ILIKE match on the area metadata field.
+
+    Args:
+        area: City/region name (e.g., "Toronto", "Mississauga", "GTA")
+
+    Returns:
+        Dict like {"area": "Toronto", "overall": {...}, "by_type": [...]}
+        or None if no data exists for this area.
+    """
+    # Try exact area match first, then fuzzy
+    result = await db.execute(
+        text("""
+            SELECT metadata->'structured_stats' as stats
+            FROM knowledge_documents
+            WHERE metadata->>'source' = 'trreb'
+              AND metadata->'structured_stats' IS NOT NULL
+              AND metadata->'structured_stats'->>'area' IS NOT NULL
+              AND LOWER(metadata->>'area') = LOWER(:area)
+            ORDER BY (metadata->>'refresh_ts')::timestamptz DESC
+            LIMIT 1
+        """),
+        {"area": area},
+    )
+    row = result.scalar()
+    if row:
+        return row
+
+    # Fallback: fuzzy match (area name contained in stored area)
+    result = await db.execute(
+        text("""
+            SELECT metadata->'structured_stats' as stats
+            FROM knowledge_documents
+            WHERE metadata->>'source' = 'trreb'
+              AND metadata->'structured_stats' IS NOT NULL
+              AND metadata->'structured_stats'->>'area' IS NOT NULL
+              AND LOWER(metadata->>'area') LIKE LOWER(:pattern)
+            ORDER BY (metadata->>'refresh_ts')::timestamptz DESC
+            LIMIT 1
+        """),
+        {"pattern": f"%{area}%"},
+    )
+    row = result.scalar()
+    return row if row else None
+
+
+async def get_available_areas(db: AsyncSession) -> list[str]:
+    """
+    List all areas that have stored TRREB structured stats.
+
+    Returns:
+        Sorted list of area names (e.g., ["GTA", "Mississauga", "Toronto"]).
+    """
+    result = await db.execute(
+        text("""
+            SELECT DISTINCT metadata->>'area' as area
+            FROM knowledge_documents
+            WHERE metadata->>'source' = 'trreb'
+              AND metadata->'structured_stats' IS NOT NULL
+              AND metadata->'structured_stats'->>'area' IS NOT NULL
+            ORDER BY area
+        """)
+    )
+    return [row[0] for row in result.fetchall() if row[0]]
+
+
+async def get_structured_crea_stats(db: AsyncSession) -> dict | None:
+    """
+    Read pre-computed CREA national stats from knowledge_documents metadata.
+
+    Returns:
+        Dict like {"avg_price": 652941, "sales_mom_pct": -5.8, ...}
+        or None if no CREA data has been ingested yet.
+    """
+    result = await db.execute(
+        text("""
+            SELECT metadata->'structured_national' as stats
+            FROM knowledge_documents
+            WHERE metadata->>'source' = 'crea'
+              AND metadata->'structured_national' IS NOT NULL
+            ORDER BY (metadata->>'refresh_ts')::timestamptz DESC
+            LIMIT 1
+        """)
+    )
+    row = result.scalar()
+    return row if row else None
+
+

@@ -144,6 +144,7 @@ app.include_router(listings_router.router)
 app.include_router(dashboard_router.router)
 app.include_router(staging_router.router)
 app.include_router(market_router.router)
+app.include_router(market_router.user_router)
 
 
 # -----------------------------------------------------------------------------

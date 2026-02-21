@@ -49,20 +49,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [tokens, setTokens] = useState<AuthTokens | null>(null);
     const [loading, setLoading] = useState(true);
 
-    // Restore session from localStorage on mount
+    // Try to refresh the access token using the stored refresh token
+    const tryRefreshToken = useCallback(
+        async (refreshToken: string): Promise<{ user: AuthUser; tokens: AuthTokens } | null> => {
+            try {
+                const res = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ refresh_token: refreshToken }),
+                });
+
+                if (!res.ok) return null;
+
+                const data = await res.json();
+                return {
+                    user: data.user,
+                    tokens: {
+                        access_token: data.access_token,
+                        refresh_token: data.refresh_token,
+                    },
+                };
+            } catch {
+                return null;
+            }
+        },
+        []
+    );
+
+    // Restore session from localStorage on mount — refresh token if needed
     useEffect(() => {
-        const stored = localStorage.getItem("genestate_auth");
-        if (stored) {
+        const restore = async () => {
+            const stored = localStorage.getItem("genestate_auth");
+            if (!stored) {
+                setLoading(false);
+                return;
+            }
+
             try {
                 const parsed = JSON.parse(stored);
-                setTokens(parsed.tokens);
-                setUser(parsed.user);
+                if (!parsed.tokens?.refresh_token) {
+                    localStorage.removeItem("genestate_auth");
+                    setLoading(false);
+                    return;
+                }
+
+                // Always refresh the access token on mount to avoid expired JWTs
+                const refreshed = await tryRefreshToken(parsed.tokens.refresh_token);
+                if (refreshed) {
+                    setUser(refreshed.user);
+                    setTokens(refreshed.tokens);
+                    localStorage.setItem(
+                        "genestate_auth",
+                        JSON.stringify({ user: refreshed.user, tokens: refreshed.tokens })
+                    );
+                } else {
+                    // Refresh token also expired — clear session
+                    localStorage.removeItem("genestate_auth");
+                    setUser(null);
+                    setTokens(null);
+                }
             } catch {
                 localStorage.removeItem("genestate_auth");
             }
-        }
-        setLoading(false);
-    }, []);
+            setLoading(false);
+        };
+        restore();
+    }, [tryRefreshToken]);
 
     // Persist session to localStorage
     const persistSession = useCallback(

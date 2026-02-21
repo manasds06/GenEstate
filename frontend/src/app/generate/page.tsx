@@ -13,20 +13,21 @@ import {
     TONE_LABELS,
 } from "@/types/listing";
 import { generateListing, saveListing, generateStaging, ApiError, SaveListingInput } from "@/lib/api";
+import MarketPulse from "@/components/MarketPulse";
 
 type TabKey = "mls" | "instagram" | "email" | "keypoints" | "photos";
 
 const STAGING_STYLES = [
-    { value: "Modern", icon: "dashboard", desc: "Clean lines, neutral tones" },
-    { value: "Minimalist", icon: "filter_none", desc: "Sparse, intentional, calm" },
-    { value: "Luxury", icon: "diamond", desc: "High-end, marble & gold" },
-    { value: "Scandinavian", icon: "ac_unit", desc: "Light wood, pastels" },
-    { value: "Industrial", icon: "factory", desc: "Exposed brick, urban loft" },
-    { value: "Mid-Century", icon: "weekend", desc: "Retro patterns, warm tones" },
-    { value: "Farmhouse", icon: "cottage", desc: "Rustic wood, cream tones" },
-    { value: "Coastal", icon: "sailing", desc: "Blue & sand, rattan" },
-    { value: "Contemporary", icon: "palette", desc: "Current trends, bold art" },
-    { value: "Traditional", icon: "chair", desc: "Classic elegance, rich wood" },
+    { value: "modern", label: "Modern", icon: "dashboard", desc: "Clean lines, neutral tones" },
+    { value: "minimalist", label: "Minimalist", icon: "filter_none", desc: "Sparse, intentional, calm" },
+    { value: "luxury", label: "Luxury", icon: "diamond", desc: "High-end, marble & gold" },
+    { value: "scandinavian", label: "Scandinavian", icon: "ac_unit", desc: "Light wood, pastels" },
+    { value: "industrial", label: "Industrial", icon: "factory", desc: "Exposed brick, urban loft" },
+    { value: "mid_century", label: "Mid-Century", icon: "weekend", desc: "Retro patterns, warm tones" },
+    { value: "farmhouse", label: "Farmhouse", icon: "cottage", desc: "Rustic wood, cream tones" },
+    { value: "coastal", label: "Coastal", icon: "sailing", desc: "Blue & sand, rattan" },
+    { value: "contemporary", label: "Contemporary", icon: "palette", desc: "Current trends, bold art" },
+    { value: "traditional", label: "Traditional", icon: "chair", desc: "Classic elegance, rich wood" },
 ];
 
 export default function GeneratePage() {
@@ -82,7 +83,7 @@ export default function GeneratePage() {
         error?: string;
     }
     const [stagingPhotos, setStagingPhotos] = useState<StagedImage[]>([]);
-    const [stagingStyle, setStagingStyle] = useState("Modern");
+    const [stagingStyle, setStagingStyle] = useState("modern");
 
     /* ---- helpers ---- */
     const addFeature = () => {
@@ -213,6 +214,10 @@ export default function GeneratePage() {
             <Navbar variant="app" />
 
             <main className="max-w-7xl mx-auto px-6 relative z-10">
+                {/* Market Pulse Sidebar — sticky, right side */}
+                <div className="hidden xl:block fixed top-28 right-6 w-72 z-20 max-h-[calc(100vh-8rem)] overflow-y-auto scrollbar-hide">
+                    <MarketPulse address={address} />
+                </div>
                 {/* ===== STEP 1: PROPERTY ADDRESS ===== */}
                 <section className="min-h-[90vh] flex flex-col justify-center border-b border-[rgba(255,255,255,0.08)] relative pt-20">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center h-full">
@@ -526,7 +531,7 @@ export default function GeneratePage() {
                                                 <div>
                                                     <span className={`text-sm font-semibold transition-colors block ${stagingStyle === s.value ? "text-[var(--color-cream)]" : "text-white/70"
                                                         }`}>
-                                                        {s.value}
+                                                        {s.label}
                                                     </span>
                                                     <span className="text-[10px] text-white/40 leading-tight">{s.desc}</span>
                                                 </div>
@@ -632,7 +637,7 @@ export default function GeneratePage() {
                                                         setStagingPhotos(prev => prev.map((p, j) => j === i ? { ...p, status: "staging" } : p));
                                                         try {
                                                             const res = await generateStaging(stagingPhotos[i].file, stagingStyle);
-                                                            if (res.status === "COMPLETED" && res.generated_image_url) {
+                                                            if (res.status === "completed" && res.generated_image_url) {
                                                                 setStagingPhotos(prev => prev.map((p, j) => j === i ? {
                                                                     ...p,
                                                                     status: "done",

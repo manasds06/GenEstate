@@ -16,6 +16,7 @@ export default function Navbar({ variant = "landing" }: NavbarProps) {
         { href: "/", label: "Dashboard" },
         { href: "/generate", label: "Create" },
         { href: "/listings", label: "Listings" },
+        { href: "/market", label: "Market" },
     ];
 
     const isActive = (href: string) =>
