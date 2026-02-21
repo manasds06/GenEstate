@@ -6,23 +6,7 @@ import Image from "next/image";
 import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
 import { generateStaging, StagingJobResponse, ApiError } from "@/lib/api";
-
-// =============================================================================
-// STYLE OPTIONS
-// =============================================================================
-
-const STYLES = [
-    { value: "modern", label: "Modern", icon: "dashboard", desc: "Clean lines, neutral tones, sleek furniture" },
-    { value: "minimalist", label: "Minimalist", icon: "filter_none", desc: "Sparse, intentional, Zen-like calm" },
-    { value: "luxury", label: "Luxury", icon: "diamond", desc: "High-end, jewel tones, marble & gold" },
-    { value: "scandinavian", label: "Scandinavian", icon: "ac_unit", desc: "Light wood, pastels, hygge atmosphere" },
-    { value: "industrial", label: "Industrial", icon: "factory", desc: "Exposed brick, dark leather, urban loft" },
-    { value: "mid_century", label: "Mid-Century", icon: "weekend", desc: "Tapered legs, warm tones, retro patterns" },
-    { value: "farmhouse", label: "Farmhouse", icon: "cottage", desc: "Rustic wood, cream tones, woven accents" },
-    { value: "coastal", label: "Coastal", icon: "sailing", desc: "Blue & sand palette, rattan, breezy feel" },
-    { value: "contemporary", label: "Contemporary", icon: "palette", desc: "Current trends, mixed materials, bold art" },
-    { value: "traditional", label: "Traditional", icon: "chair", desc: "Classic silhouettes, rich wood, elegance" },
-];
+import { STAGING_STYLES } from "@/lib/constants";
 
 // =============================================================================
 // MAIN PAGE
@@ -240,8 +224,8 @@ export default function StagingPage() {
                                 <div className="flex items-center gap-2">
                                     <div
                                         className={`w-8 h-8 rounded-full flex items-center justify-center text-sm transition-all duration-500 ${isActive
-                                                ? "bg-[var(--color-gold)] text-[var(--color-midnight)]"
-                                                : "bg-white/5 text-white/30 border border-white/10"
+                                            ? "bg-[var(--color-gold)] text-[var(--color-midnight)]"
+                                            : "bg-white/5 text-white/30 border border-white/10"
                                             }`}
                                     >
                                         <span className="material-symbols-outlined text-sm">
@@ -381,7 +365,7 @@ export default function StagingPage() {
                                 </p>
 
                                 <div className="grid grid-cols-2 gap-3">
-                                    {STYLES.map((s) => (
+                                    {STAGING_STYLES.map((s) => (
                                         <button
                                             key={s.value}
                                             onClick={() => setSelectedStyle(s.value)}
@@ -396,16 +380,16 @@ export default function StagingPage() {
                                             <div className="flex items-center gap-3 mb-1.5">
                                                 <span
                                                     className={`material-symbols-outlined text-lg transition-colors ${selectedStyle === s.value
-                                                            ? "text-[var(--color-gold)]"
-                                                            : "text-white/40 group-hover:text-white/60"
+                                                        ? "text-[var(--color-gold)]"
+                                                        : "text-white/40 group-hover:text-white/60"
                                                         }`}
                                                 >
                                                     {s.icon}
                                                 </span>
                                                 <span
                                                     className={`text-sm font-semibold transition-colors ${selectedStyle === s.value
-                                                            ? "text-[var(--color-cream)]"
-                                                            : "text-white/70"
+                                                        ? "text-[var(--color-cream)]"
+                                                        : "text-white/70"
                                                         }`}
                                                 >
                                                     {s.label}
@@ -499,7 +483,7 @@ export default function StagingPage() {
                                     palette
                                 </span>
                                 <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/70">
-                                    {STYLES.find((s) => s.value === result.style)?.label || result.style}
+                                    {STAGING_STYLES.find((s) => s.value === result.style)?.label || result.style}
                                 </span>
                             </div>
                         </div>

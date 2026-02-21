@@ -18,7 +18,6 @@ import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,38 +25,10 @@ from app.database import get_db
 from app.dependencies import check_credits, get_current_user
 from app.models.staging import StagingJob, StagingStatus, StagingStyle
 from app.models.user import User
+from app.models.schemas.staging import StagingJobResponse, StagingJobSummary
 from app.services.staging import process_staging_job
 
 logger = logging.getLogger("genestate.routers.staging")
-
-
-# =============================================================================
-# RESPONSE SCHEMAS
-# =============================================================================
-
-class StagingJobResponse(BaseModel):
-    """Response for a single staging job."""
-    id: str
-    status: str
-    style: str
-    detected_room_type: str | None
-    original_image_url: str
-    generated_image_url: str | None
-    error_message: str | None
-    credits_charged: int
-    created_at: str
-    completed_at: str | None
-
-
-class StagingJobSummary(BaseModel):
-    """Compact summary for listing jobs."""
-    id: str
-    status: str
-    style: str
-    detected_room_type: str | None
-    original_image_url: str
-    generated_image_url: str | None
-    created_at: str
 
 
 # =============================================================================

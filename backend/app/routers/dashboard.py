@@ -8,10 +8,8 @@ Endpoints:
 """
 
 import logging
-from datetime import datetime
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +17,7 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User
 from app.models.generation import Generation
+from app.models.schemas.dashboard import RecentListing, DashboardStats
 
 logger = logging.getLogger("genestate.routers.dashboard")
 
@@ -26,26 +25,6 @@ router = APIRouter(
     prefix="/api/v1/dashboard",
     tags=["Dashboard"],
 )
-
-
-# =============================================================================
-# Response Models
-# =============================================================================
-
-class RecentListing(BaseModel):
-    id: str
-    address: str
-    price: int
-    style: str | None
-    created_at: datetime
-
-
-class DashboardStats(BaseModel):
-    total_listings: int
-    credits_remaining: int
-    credits_used: int
-    subscription_tier: str
-    recent_listings: list[RecentListing]
 
 
 # =============================================================================
@@ -89,10 +68,8 @@ async def get_dashboard_stats(
         for row in recent_rows
     ]
 
-    # Credits used = starting credits (50) - current balance
-    # This is approximate; a proper implementation would track usage in a ledger
-    starting_credits = 50
-    credits_used = max(0, starting_credits - user.credits)
+    # Credits used = initial_credits - current balance
+    credits_used = max(0, user.initial_credits - user.credits)
 
     return DashboardStats(
         total_listings=total_listings,

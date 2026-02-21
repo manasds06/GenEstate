@@ -103,6 +103,15 @@ class User(Base):
         nullable=False,
     )
 
+    # Tracks the starting balance so credits_used = initial_credits - credits
+    # Updated when credits are purchased or a subscription tier changes
+    initial_credits: Mapped[int] = mapped_column(
+        Integer,
+        default=50,
+        server_default="50",
+        nullable=False,
+    )
+
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

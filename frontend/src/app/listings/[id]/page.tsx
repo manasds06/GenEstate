@@ -6,6 +6,8 @@ import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
 import { fetchListing, SavedListing } from "@/lib/api";
+import { formatPrice } from "@/lib/formatters";
+import { cityFromAddress, shortAddress } from "@/lib/address";
 
 type TabKey = "mls" | "instagram" | "email" | "keypoints" | "staging";
 
@@ -47,15 +49,6 @@ export default function ListingDetailPage({
         } finally {
             setLoading(false);
         }
-    };
-
-    const formatPrice = (val: number) => val.toLocaleString("en-US");
-
-    const shortAddress = (addr: string) => addr.split(",")[0] || addr;
-
-    const cityFromAddress = (addr: string) => {
-        const parts = addr.split(",").map((s) => s.trim());
-        return parts.length >= 2 ? parts[1] : "";
     };
 
     const copyToClipboard = (text: string) => {

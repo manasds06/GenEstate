@@ -59,7 +59,7 @@ class KnowledgeDocument(Base):
     Attributes:
         id:         Unique identifier (UUID v4)
         content:    The actual text content of this chunk
-        embedding:  768-dimensional vector from text-embedding-004
+        embedding:  3072-dimensional vector from gemini-embedding-001
         doc_type:       Classification enum for filtering retrieval
         doc_metadata:   Flexible JSONB for source file, market area, style, etc.
         created_at: When this chunk was ingested

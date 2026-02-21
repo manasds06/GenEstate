@@ -75,13 +75,13 @@ async def lifespan(app: FastAPI):
 
     # Fire-and-forget: market data refresh runs in background
     # Server boots immediately — no blocking on external API calls
-    _refresh_task = asyncio.create_task(_background_market_refresh())
+    app.state.market_refresh_task = asyncio.create_task(_background_market_refresh())
     logger.info("📈 Market data refresh scheduled (background)")
 
     yield
 
     # Shutdown
-    _refresh_task.cancel()
+    app.state.market_refresh_task.cancel()
     await close_db()
     logger.info("🛑 GenEstate API shutting down...")
 

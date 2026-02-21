@@ -81,10 +81,9 @@ async def init_db() -> None:
     """
     async with engine.begin() as conn:
         # Enable pgvector extension (required for embedding storage)
+        from sqlalchemy import text as sa_text
         await conn.execute(
-            __import__("sqlalchemy").text(
-                "CREATE EXTENSION IF NOT EXISTS vector;"
-            )
+            sa_text("CREATE EXTENSION IF NOT EXISTS vector;")
         )
         logger.info("✅ pgvector extension enabled")
 

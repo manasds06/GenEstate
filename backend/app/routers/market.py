@@ -1,9 +1,10 @@
 """
 GenEstate — Market Data Router
 
-Admin endpoints (no auth required):
+Admin endpoints (auth required):
     POST /api/market/refresh  — Force a market data refresh
     GET  /api/market/status   — View data freshness per source
+    POST /api/market/seed-trreb — Seed TRREB sample data
 
 User-facing endpoints:
     GET  /api/v1/market/insights?area={city} — Structured rates + area stats
@@ -17,6 +18,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.dependencies import get_current_user
+from app.models.user import User
 from app.services.market_data import (
     refresh_market_data,
     get_market_status,
@@ -32,7 +35,7 @@ logger = logging.getLogger("genestate.market_router")
 
 router = APIRouter(
     prefix="/api/market",
-    tags=["Market Data"],
+    tags=["Market Data (Admin)"],
 )
 
 
@@ -40,9 +43,12 @@ router = APIRouter(
     "/refresh",
     status_code=status.HTTP_200_OK,
     summary="Force Market Data Refresh",
-    description="Triggers an immediate refresh of all market data sources.",
+    description="Triggers an immediate refresh of all market data sources. Requires authentication.",
 )
-async def force_refresh(db: AsyncSession = Depends(get_db)):
+async def force_refresh(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """
     Force-refresh all market data sources, ignoring TTL.
 
@@ -50,21 +56,7 @@ async def force_refresh(db: AsyncSession = Depends(get_db)):
     Use sparingly — it calls external APIs and the embedding model.
     """
     try:
-        # Temporarily set TTLs to 0 to force refresh
-        from app.config import get_settings
-        settings = get_settings()
-        original_boc = settings.BOC_REFRESH_HOURS
-        original_market = settings.MARKET_DATA_REFRESH_HOURS
-
-        settings.BOC_REFRESH_HOURS = 0
-        settings.MARKET_DATA_REFRESH_HOURS = 0
-
-        result = await refresh_market_data(db)
-
-        # Restore TTLs
-        settings.BOC_REFRESH_HOURS = original_boc
-        settings.MARKET_DATA_REFRESH_HOURS = original_market
-
+        result = await refresh_market_data(db, force=True)
         return {"message": "Market data refresh complete", "results": result}
 
     except Exception as e:
@@ -81,7 +73,10 @@ async def force_refresh(db: AsyncSession = Depends(get_db)):
     summary="Market Data Status",
     description="Returns the freshness and chunk counts for each data source.",
 )
-async def market_status(db: AsyncSession = Depends(get_db)):
+async def market_status(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """
     View the current status of all market data sources.
 
@@ -106,7 +101,10 @@ async def market_status(db: AsyncSession = Depends(get_db)):
     summary="Seed TRREB Sample Data",
     description="Seeds realistic GTA market data for demo/development.",
 )
-async def seed_trreb(db: AsyncSession = Depends(get_db)):
+async def seed_trreb(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Populate TRREB area stats with realistic sample data."""
     try:
         from app.scripts.seed_trreb import seed_trreb_data

@@ -24,13 +24,21 @@ from fastapi import (
     UploadFile,
     status,
 )
-from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.dependencies import check_credits, get_current_user
 from app.models.knowledge import DocType
 from app.models.user import User
+from app.models.schemas.knowledge import (
+    TextIngestRequest,
+    SearchRequest,
+    IngestResponse,
+    SearchResult,
+    SearchResponse,
+    StatsResponse,
+    DeleteResponse,
+)
 from app.services import knowledge_base, storage
 
 logger = logging.getLogger("genestate.routers.knowledge")
@@ -39,83 +47,6 @@ router = APIRouter(
     prefix="/api/v1/knowledge",
     tags=["Knowledge Base"],
 )
-
-
-# =============================================================================
-# REQUEST / RESPONSE SCHEMAS
-# =============================================================================
-
-class TextIngestRequest(BaseModel):
-    """Request body for ingesting raw text."""
-    content: str = Field(
-        ...,
-        min_length=10,
-        description="The text content to ingest into the knowledge base.",
-    )
-    doc_type: DocType = Field(
-        ...,
-        description="Classification of this document.",
-    )
-    metadata: dict = Field(
-        default_factory=dict,
-        description="Optional metadata (source, market_area, style, etc.).",
-    )
-
-
-class SearchRequest(BaseModel):
-    """Request body for searching the knowledge base."""
-    query: str = Field(
-        ...,
-        min_length=3,
-        description="Natural language search query.",
-    )
-    doc_type: DocType | None = Field(
-        default=None,
-        description="Optional filter by document type.",
-    )
-    top_k: int = Field(
-        default=5,
-        ge=1,
-        le=20,
-        description="Number of results to return.",
-    )
-
-
-class IngestResponse(BaseModel):
-    """Response after successful ingestion."""
-    message: str
-    chunks_created: int
-    document_ids: list[str]
-    doc_type: str
-    storage_url: str | None = None
-
-
-class SearchResult(BaseModel):
-    """A single search result."""
-    id: str
-    content: str
-    doc_type: str
-    metadata: dict
-    similarity: float
-
-
-class SearchResponse(BaseModel):
-    """Response for a search query."""
-    query: str
-    results: list[SearchResult]
-    total_results: int
-
-
-class StatsResponse(BaseModel):
-    """Knowledge base statistics."""
-    total_documents: int
-    by_type: dict[str, int]
-
-
-class DeleteResponse(BaseModel):
-    """Response after deletion."""
-    message: str
-    deleted: bool | int
 
 
 # =============================================================================

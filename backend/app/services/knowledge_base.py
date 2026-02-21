@@ -2,7 +2,7 @@
 GenEstate - Knowledge Base Service
 
 The core RAG engine. Handles the full pipeline:
-  1. EMBED:    Convert text → 768-dim vector via Google text-embedding-004
+  1. EMBED:    Convert text → 3072-dim vector via Google gemini-embedding-001
   2. CHUNK:    Split documents into overlapping chunks for better retrieval
   3. INGEST:   Chunk + embed + store in pgvector
   4. RETRIEVE: Semantic search with metadata filtering

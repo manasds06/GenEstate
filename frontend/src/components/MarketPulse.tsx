@@ -1,74 +1,9 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { fetchMarketInsights, MarketInsights } from "@/lib/api";
-
-// =============================================================================
-// ADDRESS → CITY PARSER
-// =============================================================================
-
-/**
- * Extract city name from a standard address string.
- *
- * Handles:
- *  - "45 King St, Toronto, ON M5V 1J2"   → "Toronto"
- *  - "123 Main St, Mississauga, Ontario"  → "Mississauga"
- *  - "Toronto"                            → "Toronto"
- *  - "45 King St Toronto"                 → "Toronto" (best effort)
- *
- * Known GTA cities are matched against the address for best-effort extraction.
- */
-const GTA_CITIES = [
-    "Toronto",
-    "Mississauga",
-    "Brampton",
-    "Markham",
-    "Vaughan",
-    "Richmond Hill",
-    "Oakville",
-    "Burlington",
-    "Oshawa",
-    "Ajax",
-    "Pickering",
-    "Whitby",
-    "Milton",
-    "Newmarket",
-    "Aurora",
-    "King City",
-    "Caledon",
-    "Halton Hills",
-    "East Gwillimbury",
-    "Georgina",
-];
-
-export function extractCityFromAddress(address: string): string | null {
-    if (!address || address.trim().length < 2) return null;
-
-    const cleaned = address.trim();
-
-    // Strategy 1: Comma-separated — take the 2nd segment (city)
-    const parts = cleaned.split(",").map((s) => s.trim());
-    if (parts.length >= 2) {
-        // Remove postal code / province if glued to city
-        const candidate = parts[1]
-            .replace(/\b(ON|Ontario|AB|BC|QC|MB|SK|NS|NB|PE|NL|NT|NU|YT)\b.*/i, "")
-            .trim();
-        if (candidate.length > 1) return candidate;
-    }
-
-    // Strategy 2: Check if any known GTA city name appears in the string
-    const lower = cleaned.toLowerCase();
-    for (const city of GTA_CITIES) {
-        if (lower.includes(city.toLowerCase())) return city;
-    }
-
-    // Strategy 3: If it's a single word, treat it as the city name
-    if (!cleaned.includes(",") && !cleaned.match(/\d/)) {
-        return cleaned;
-    }
-
-    return null;
-}
+import { fetchMarketInsights, fetchMarketAreas, MarketInsights } from "@/lib/api";
+import { extractCityFromAddress } from "@/lib/address";
+import { fmtRate, fmtPrice, fmtNum, fmtPct, pctColor } from "@/lib/formatters";
 
 // =============================================================================
 // COMPONENT
@@ -82,7 +17,17 @@ export default function MarketPulse({ address }: MarketPulseProps) {
     const [data, setData] = useState<MarketInsights | null>(null);
     const [loading, setLoading] = useState(false);
     const [city, setCity] = useState<string | null>(null);
+    const [availableAreas, setAvailableAreas] = useState<string[]>([]);
+    const [areasLoading, setAreasLoading] = useState(true);
     const debounceRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Eagerly fetch available areas on mount
+    useEffect(() => {
+        fetchMarketAreas()
+            .then((areas) => setAvailableAreas(areas))
+            .catch(() => { /* graceful fallback — keep empty */ })
+            .finally(() => setAreasLoading(false));
+    }, []);
 
     // Debounced fetch: 800ms after the user stops typing
     useEffect(() => {
@@ -104,21 +49,15 @@ export default function MarketPulse({ address }: MarketPulseProps) {
         };
     }, [address]);
 
-    // Format helpers
-    const fmtRate = (v: number | null) =>
-        v !== null ? `${v.toFixed(2)}%` : "—";
-    const fmtPrice = (v: number | null) =>
-        v !== null
-            ? `$${(v / 1000).toFixed(0)}K`
-            : "—";
-    const fmtNum = (v: number | null) => (v !== null ? v.toLocaleString() : "—");
-    const fmtPct = (v: number | null) =>
-        v !== null ? `${v > 0 ? "+" : ""}${v.toFixed(1)}%` : "—";
-    const pctColor = (v: number | null) =>
-        v === null ? "text-[var(--color-cream-muted)]"
-            : v > 0 ? "text-emerald-400"
-                : v < 0 ? "text-red-400"
-                    : "text-[var(--color-cream)]";
+    /** Handle clicking a suggested area */
+    const handleAreaClick = (area: string) => {
+        setCity(area);
+        setLoading(true);
+        fetchMarketInsights(area)
+            .then((res) => setData(res))
+            .catch(() => setData(null))
+            .finally(() => setLoading(false));
+    };
 
     return (
         <div className="space-y-4">
@@ -209,7 +148,7 @@ export default function MarketPulse({ address }: MarketPulseProps) {
                                 CREA National
                             </p>
                             <div className="space-y-2.5">
-                                {data.national_stats.avg_price && (
+                                {data.national_stats.avg_price != null && (
                                     <div className="flex justify-between items-center">
                                         <span className="text-[11px] text-[var(--color-cream-muted)]">
                                             Avg Price
@@ -219,7 +158,7 @@ export default function MarketPulse({ address }: MarketPulseProps) {
                                         </span>
                                     </div>
                                 )}
-                                {data.national_stats.sales_mom_pct !== null && (
+                                {data.national_stats.sales_mom_pct != null && (
                                     <div className="flex justify-between items-center">
                                         <span className="text-[11px] text-[var(--color-cream-muted)]">
                                             Sales MoM
@@ -229,13 +168,13 @@ export default function MarketPulse({ address }: MarketPulseProps) {
                                         </span>
                                     </div>
                                 )}
-                                {data.national_stats.months_of_inventory !== null && (
+                                {data.national_stats.months_of_inventory != null && (
                                     <div className="flex justify-between items-center">
                                         <span className="text-[11px] text-[var(--color-cream-muted)]">
                                             Inventory
                                         </span>
                                         <span className="text-sm font-semibold text-[var(--color-cream)] font-mono">
-                                            {data.national_stats.months_of_inventory?.toFixed(1)} mo
+                                            {data.national_stats.months_of_inventory.toFixed(1)} mo
                                         </span>
                                     </div>
                                 )}
@@ -321,7 +260,7 @@ export default function MarketPulse({ address }: MarketPulseProps) {
                         </div>
                     )}
 
-                    {/* No area data fallback */}
+                    {/* No area data fallback — show available areas from API */}
                     {!data.area_stats && city && (
                         <div className="bg-[#111620] border border-white/5 rounded-sm p-4">
                             <p className="text-[9px] uppercase tracking-widest text-[var(--color-cream-muted)] opacity-70 mb-2">
@@ -329,24 +268,54 @@ export default function MarketPulse({ address }: MarketPulseProps) {
                             </p>
                             <p className="text-[11px] text-[var(--color-cream-muted)] italic">
                                 No TRREB data available for {city} yet.
-                                {data.available_areas.length > 0 && (
-                                    <span className="block mt-1 not-italic opacity-60">
-                                        Available:{" "}
-                                        {data.available_areas.join(", ")}
-                                    </span>
-                                )}
                             </p>
+                            {availableAreas.length > 0 && (
+                                <div className="mt-2">
+                                    <p className="text-[9px] text-[var(--color-cream-muted)] opacity-60 mb-1.5">
+                                        Available areas:
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {availableAreas.map((a) => (
+                                            <button
+                                                key={a}
+                                                onClick={() => handleAreaClick(a)}
+                                                className="text-[10px] px-2 py-0.5 rounded border border-white/10 text-[var(--color-cream-muted)] hover:text-[var(--color-gold)] hover:border-[var(--color-gold)]/30 transition-colors"
+                                            >
+                                                {a}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                 </>
             )}
 
-            {/* Empty / idle state */}
+            {/* Empty / idle state — show available areas if loaded */}
             {!loading && !data && (
                 <div className="bg-[#111620] border border-white/5 rounded-sm p-4">
-                    <p className="text-[11px] text-[var(--color-cream-muted)] italic text-center py-4">
+                    <p className="text-[11px] text-[var(--color-cream-muted)] italic text-center py-2">
                         Enter an address to see market data
                     </p>
+                    {!areasLoading && availableAreas.length > 0 && (
+                        <div className="mt-3 border-t border-white/5 pt-3">
+                            <p className="text-[9px] text-[var(--color-cream-muted)] opacity-60 mb-1.5">
+                                Or explore an area:
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                                {availableAreas.map((a) => (
+                                    <button
+                                        key={a}
+                                        onClick={() => handleAreaClick(a)}
+                                        className="text-[10px] px-2 py-0.5 rounded border border-white/10 text-[var(--color-cream-muted)] hover:text-[var(--color-gold)] hover:border-[var(--color-gold)]/30 transition-colors"
+                                    >
+                                        {a}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

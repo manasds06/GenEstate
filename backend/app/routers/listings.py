@@ -15,7 +15,6 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +22,11 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.generation import Generation
 from app.models.user import User
+from app.models.schemas.listings import (
+    SaveListingRequest,
+    ListingResponse,
+    ListingSummary,
+)
 
 logger = logging.getLogger("genestate.routers.listings")
 
@@ -30,62 +34,6 @@ router = APIRouter(
     prefix="/api/v1/listings",
     tags=["Saved Listings"],
 )
-
-
-# =============================================================================
-# Request / Response Models
-# =============================================================================
-
-class SaveListingRequest(BaseModel):
-    """Payload to save a generated listing."""
-    address: str
-    price: int
-    bedrooms: int
-    bathrooms: float
-    sqft: int
-    style: str | None = None
-    tone: str | None = None
-    features: list[str] | None = None
-
-    mls_description: str
-    instagram_caption: str
-    email_subject_line: str
-    email_body: str | None = None
-    key_selling_points: list[str]
-    staging_images: list[dict] | None = None
-
-
-class ListingResponse(BaseModel):
-    """Response for a single saved listing."""
-    id: str
-    address: str
-    price: int
-    bedrooms: int
-    bathrooms: float
-    sqft: int
-    style: str | None
-    tone: str | None
-    features: list[str] | None
-    mls_description: str
-    instagram_caption: str
-    email_subject_line: str
-    email_body: str | None
-    key_selling_points: list[str]
-    staging_images: list[dict] | None
-    created_at: str
-
-
-class ListingSummary(BaseModel):
-    """Compact listing for the list view."""
-    id: str
-    address: str
-    price: int
-    bedrooms: int
-    bathrooms: float
-    sqft: int
-    style: str | None
-    has_staged_images: bool = False
-    created_at: str
 
 
 # =============================================================================
@@ -127,24 +75,7 @@ async def save_listing(
 
     logger.info(f"💾 Listing saved: {request.address} by user={user.id}")
 
-    return ListingResponse(
-        id=str(generation.id),
-        address=generation.address,
-        price=generation.price,
-        bedrooms=generation.bedrooms,
-        bathrooms=generation.bathrooms,
-        sqft=generation.sqft,
-        style=generation.style,
-        tone=generation.tone,
-        features=generation.features,
-        mls_description=generation.mls_description,
-        instagram_caption=generation.instagram_caption,
-        email_subject_line=generation.email_subject_line,
-        email_body=generation.email_body,
-        key_selling_points=generation.key_selling_points,
-        staging_images=generation.staging_images,
-        created_at=generation.created_at.isoformat(),
-    )
+    return ListingResponse.from_orm_model(generation)
 
 
 @router.get(
@@ -164,20 +95,7 @@ async def list_listings(
     )
     generations = result.scalars().all()
 
-    return [
-        ListingSummary(
-            id=str(g.id),
-            address=g.address,
-            price=g.price,
-            bedrooms=g.bedrooms,
-            bathrooms=g.bathrooms,
-            sqft=g.sqft,
-            style=g.style,
-            has_staged_images=bool(g.staging_images),
-            created_at=g.created_at.isoformat(),
-        )
-        for g in generations
-    ]
+    return [ListingSummary.from_orm_model(g) for g in generations]
 
 
 @router.get(
@@ -211,24 +129,7 @@ async def get_listing(
             detail="Listing not found.",
         )
 
-    return ListingResponse(
-        id=str(generation.id),
-        address=generation.address,
-        price=generation.price,
-        bedrooms=generation.bedrooms,
-        bathrooms=generation.bathrooms,
-        sqft=generation.sqft,
-        style=generation.style,
-        tone=generation.tone,
-        features=generation.features,
-        mls_description=generation.mls_description,
-        instagram_caption=generation.instagram_caption,
-        email_subject_line=generation.email_subject_line,
-        email_body=generation.email_body,
-        key_selling_points=generation.key_selling_points,
-        staging_images=generation.staging_images,
-        created_at=generation.created_at.isoformat(),
-    )
+    return ListingResponse.from_orm_model(generation)
 
 
 @router.delete(
@@ -264,3 +165,4 @@ async def delete_listing(
 
     await db.delete(generation)
     logger.info(f"🗑️ Listing deleted: {listing_id} by user={user.id}")
+
