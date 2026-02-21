@@ -39,7 +39,7 @@ export default function RatesCard({ rates, loading }: RatesCardProps) {
             { name: "Variable", rate: rates.variable_rate, fill: RATE_COLORS.variable_rate },
             { name: "1-3 Yr Fixed", rate: rates.one_to_three_year_fixed, fill: RATE_COLORS.one_to_three_year_fixed },
             { name: "Overnight", rate: rates.overnight_rate, fill: RATE_COLORS.overnight_rate },
-        ].filter((d) => d.rate !== null)
+        ].filter((d) => d.rate != null)
         : [];
 
     return (

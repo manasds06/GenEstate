@@ -32,7 +32,7 @@ interface TrrebAreaChartProps {
 export default function TrrebAreaChart({ areaStats, selectedArea, availableAreas }: TrrebAreaChartProps) {
     const priceByTypeData =
         areaStats.by_type
-            ?.filter((t) => t.avg_price !== null)
+            ?.filter((t) => t.avg_price != null)
             .map((t, i) => ({
                 name: t.type,
                 price: t.avg_price! / 1000,
