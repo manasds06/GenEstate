@@ -1,0 +1,39 @@
+{
+  "tag": "judge-v2",
+  "generator_model": "gemini-2.5-flash",
+  "judge_model": "gemini-3.1-pro-preview",
+  "n_properties": 30,
+  "n_outputs": 90,
+  "n_claims": 1152,
+  "flagged_rate": 0.050347222222222224,
+  "flagged_rate_ci95": [
+    0.037383177570093455,
+    0.06374172185430464
+  ],
+  "outputs_with_any_flag": 0.4111111111111111,
+  "verdicts": {
+    "supported": 1094,
+    "unsupported": 57,
+    "contradicted": 1
+  },
+  "flagged_by_kind": {
+    "property": 10,
+    "other": 15,
+    "location": 22,
+    "market": 11
+  },
+  "by_channel": {
+    "mls": {
+      "flagged_rate": 0.08287292817679558,
+      "outputs_with_any_flag": 0.5666666666666667
+    },
+    "instagram": {
+      "flagged_rate": 0.008908685968819599,
+      "outputs_with_any_flag": 0.13333333333333333
+    },
+    "email": {
+      "flagged_rate": 0.07038123167155426,
+      "outputs_with_any_flag": 0.5333333333333333
+    }
+  }
+}

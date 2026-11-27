@@ -1,0 +1,11 @@
+{
+  "sample": "fresh 80 claims from claims-judge-v2.jsonl, 40 flagged + 40 supported, seed 7",
+  "labeller": "Claude (second model, blind to judge verdicts); not a human",
+  "judge_flagged": {"U": 39, "N": 1, "S": 0},
+  "judge_supported": {"S": 38, "U": 0, "N": 2},
+  "flag_precision": 0.975,
+  "misses_in_supported": "0 of 40 (95% upper bound ~7.5% by the rule of three)",
+  "flagged_rate": 0.050,
+  "flagged_rate_ci95_by_property": [0.037, 0.064],
+  "caveat": "Judge rules were rewritten after labelling the first sample. This sample is new claims but from the same 90 generations; a true holdout needs new properties."
+}

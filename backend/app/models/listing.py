@@ -168,3 +168,18 @@ class ListingOutput(BaseModel):
     rag_context: RAGContextSummary = Field(
         description="Audit trail: what references influenced the output.",
     )
+    claim_check: dict[str, "ChannelClaimCheck"] | None = Field(
+        default=None,
+        description="Per channel (mls, instagram, email): unsupported claims found and fixed.",
+    )
+
+
+class ChannelClaimCheck(BaseModel):
+    """What the claim checker found in one piece of copy, before and after rewriting."""
+    n_claims: int
+    flagged_before: list[str] = Field(description="Unsupported claims in the first draft.")
+    flagged_after: list[str] = Field(description="Unsupported claims still present after rewriting.")
+    rewritten: bool
+
+
+ListingOutput.model_rebuild()

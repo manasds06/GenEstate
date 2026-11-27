@@ -12,6 +12,7 @@ Flow:
         → Return polished content + audit trail
 """
 
+import asyncio
 import logging
 import re
 
@@ -20,11 +21,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.models.knowledge import DocType
 from app.models.listing import (
+    ChannelClaimCheck,
     ListingInput,
     ListingOutput,
     RAGContextSummary,
 )
 from app.services import rag_pipeline
+from app.services.claim_checker import check_and_fix
 from app.services.knowledge_base import retrieve_with_metadata
 
 logger = logging.getLogger("genestate.generator")
@@ -244,10 +247,44 @@ async def generate_listing_content(
     logger.info("✅ All 3 RAG generations completed")
 
     # -----------------------------------------------------------------
+    # Step 2b: Claim check — catch and rewrite unsupported claims
+    # -----------------------------------------------------------------
+    # The facts are exactly what the model was allowed to use: the
+    # realtor's input plus the injected market data. No DB access here,
+    # so the three checks can run concurrently.
+    mls_text = mls_response.generated_text
+    ig_text = ig_response.generated_text
+    email_text = email_response.generated_text
+    claim_check = None
+    if settings.CLAIM_CHECK_ENABLED:
+        facts = property_data + market_context
+        try:
+            results = await asyncio.gather(*(
+                check_and_fix(text, listing, facts,
+                              client=rag_pipeline.client,
+                              model=settings.CLAIM_CHECK_MODEL)
+                for text in (mls_text, ig_text, email_text)
+            ))
+            mls_text, ig_text, email_text = (r.text for r in results)
+            claim_check = {
+                ch: ChannelClaimCheck(**r.summary())
+                for ch, r in zip(("mls", "instagram", "email"), results)
+            }
+            logger.info(
+                "🔎 Claim check: "
+                + ", ".join(f"{ch} {len(c.flagged_before)}→{len(c.flagged_after)}"
+                            for ch, c in claim_check.items())
+            )
+        except Exception as e:
+            # A failed check must not block the realtor; return the draft,
+            # and claim_check=None tells the client it was not verified.
+            logger.warning(f"⚠️ Claim check failed, returning unchecked copy: {e}")
+
+    # -----------------------------------------------------------------
     # Step 3: Post-process outputs
     # -----------------------------------------------------------------
-    email_subject = _extract_email_subject(email_response.generated_text)
-    email_body = _extract_email_body(email_response.generated_text)
+    email_subject = _extract_email_subject(email_text)
+    email_body = _extract_email_body(email_text)
     key_points = _extract_selling_points(listing)
 
     # Build audit trail from all three RAG contexts
@@ -272,8 +309,8 @@ async def generate_listing_content(
     # Step 4: Assemble final output
     # -----------------------------------------------------------------
     return ListingOutput(
-        mls_description=mls_response.generated_text.strip(),
-        instagram_caption=ig_response.generated_text.strip(),
+        mls_description=mls_text.strip(),
+        instagram_caption=ig_text.strip(),
         email_subject_line=email_subject,
         email_body=email_body,
         key_selling_points=key_points,
@@ -282,6 +319,7 @@ async def generate_listing_content(
             avg_similarity=round(avg_sim, 4),
             reference_styles=reference_styles,
         ),
+        claim_check=claim_check,
     )
 
 
