@@ -151,19 +151,30 @@ async def generate_all(props, out: Path, conc: int) -> list[dict]:
 
 
 async def judge_all(props, gens, out: Path, model: str, conc: int) -> list[dict]:
+    """Judge every output. Each result is appended as it lands, so a run cut
+    short (quota, crash) resumes where it stopped instead of starting over."""
     client = genai.Client(api_key=settings.GOOGLE_API_KEY)
     sem = asyncio.Semaphore(conc)
     by_id = {p["id"]: p for p in props}
+    done = {}
+    if out.exists():
+        done = {(r["id"], r["channel"]): r for r in map(json.loads, out.read_text().splitlines())}
 
     async def one(g, ch):
+        if (g["id"], ch) in done:
+            return done[(g["id"], ch)]
         async with sem:
             p = by_id[g["id"]]
             listing = ListingInput(**{k: v for k, v in p.items() if k != "id"})
             rep = await retry(check_listing_copy, g[ch], listing, facts_for(listing),
                               client=client, model=model)
-            return {"id": g["id"], "channel": ch, **rep.to_dict()}
+            row = {"id": g["id"], "channel": ch, **rep.to_dict()}
+            with out.open("a") as f:
+                f.write(json.dumps(row) + "\n")
+            return row
 
     rows = await asyncio.gather(*(one(g, ch) for g in gens for ch in CHANNELS))
+    # Rewrite in a stable order once everything is in.
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     return rows
 
