@@ -253,8 +253,8 @@ async def generate_listing_content(
     # realtor's input plus the injected market data. No DB access here,
     # so the three checks can run concurrently.
     mls_text = mls_response.generated_text
-    ig_text = ig_response.generated_text
-    email_text = email_response.generated_text
+    ig_text = _ensure_signoff(ig_response.generated_text, listing)
+    email_text = _ensure_signoff(email_response.generated_text, listing)
     claim_check = None
     if settings.CLAIM_CHECK_ENABLED:
         facts = property_data + market_context
@@ -262,10 +262,14 @@ async def generate_listing_content(
             results = await asyncio.gather(*(
                 check_and_fix(text, listing, facts,
                               client=rag_pipeline.client,
-                              model=settings.CLAIM_CHECK_MODEL)
-                for text in (mls_text, ig_text, email_text)
+                              model=settings.CLAIM_CHECK_MODEL,
+                              channel=ch, brokerage=listing.brokerage)
+                for ch, text in (("mls", mls_text), ("instagram", ig_text), ("email", email_text))
             ))
-            mls_text, ig_text, email_text = (r.text for r in results)
+            mls_text = results[0].text
+            # A rewrite may drop the sign-off; put it back.
+            ig_text = _ensure_signoff(results[1].text, listing)
+            email_text = _ensure_signoff(results[2].text, listing)
             claim_check = {
                 ch: ChannelClaimCheck(**r.summary())
                 for ch, r in zip(("mls", "instagram", "email"), results)
@@ -354,6 +358,21 @@ def _format_property_data(listing: ListingInput) -> str:
         lines.append(f"Neighborhood: {listing.neighborhood}")
 
     return "\n".join(lines)
+
+
+def _ensure_signoff(text: str, listing: ListingInput) -> str:
+    """
+    RECO requires the brokerage on every ad, so it is added by code, not left
+    to the model: fill the [Agent Name] / [Brokerage] placeholders with the
+    realtor's registered names when given, and append a sign-off if the
+    brokerage is missing altogether.
+    """
+    agent = listing.agent_name or "[Agent Name]"
+    brokerage = listing.brokerage or "[Brokerage]"
+    text = text.replace("[Agent Name]", agent).replace("[Brokerage]", brokerage)
+    if brokerage.lower() not in text.lower():
+        text = text.rstrip() + f"\n\n{agent}, {brokerage}"
+    return text
 
 
 def _extract_email_subject(email_text: str) -> str:

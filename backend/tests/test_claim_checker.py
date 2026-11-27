@@ -122,3 +122,22 @@ def test_worse_rewrite_is_discarded(home):
     original = "A 4 bedroom home, steps to the GO."
     r = run(check_and_fix(original, home, "facts", client=client, model="m"))
     assert r.text == original and not r.rewritten
+
+
+def test_wording_violation_is_rewritten(home):
+    client = FakeClient([], rewrite=lambda c: c.replace("Perfect for growing families: f", "F"))
+    text = "Perfect for growing families: four bedrooms."
+    r = run(check_and_fix(text, home, "facts", client=client, model="m", channel="mls"))
+    assert r.text == "Four bedrooms." and r.rewritten
+    assert r.summary()["wording"] == []
+
+
+def test_signoff_fills_placeholders_and_appends():
+    from app.services.generator import _ensure_signoff
+
+    named = ListingInput(address="1 A St, Ajax, ON", price=1, bedrooms=1, bathrooms=1, sqft=1,
+                         agent_name="Sam Lee", brokerage="Lakeview Realty Inc., Brokerage")
+    assert _ensure_signoff("Hi!\n[Agent Name], [Brokerage]", named) == "Hi!\nSam Lee, Lakeview Realty Inc., Brokerage"
+    assert _ensure_signoff("Hi!", named) == "Hi!\n\nSam Lee, Lakeview Realty Inc., Brokerage"
+    anon = ListingInput(address="1 A St, Ajax, ON", price=1, bedrooms=1, bathrooms=1, sqft=1)
+    assert _ensure_signoff("Hi!", anon) == "Hi!\n\n[Agent Name], [Brokerage]"

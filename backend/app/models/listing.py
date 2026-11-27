@@ -114,6 +114,14 @@ class ListingInput(BaseModel):
         description="Neighborhood or subdivision name for location context.",
         json_schema_extra={"example": "Barton Creek"},
     )
+    agent_name: str | None = Field(
+        default=None,
+        description="Agent's RECO-registered name, used in sign-offs.",
+    )
+    brokerage: str | None = Field(
+        default=None,
+        description="Brokerage's RECO-registered name. RECO requires it on every ad.",
+    )
     property_type: str = Field(
         default="single_family",
         description="Property type: single_family, condo, townhouse, multi_family, land.",
@@ -180,6 +188,8 @@ class ChannelClaimCheck(BaseModel):
     flagged_before: list[str] = Field(description="Unsupported claims in the first draft.")
     flagged_after: list[str] = Field(description="Unsupported claims still present after rewriting.")
     rewritten: bool
+    wording: list[dict] = Field(default_factory=list,
+                                description="Ontario advertising-rule findings left after rewriting.")
 
 
 ListingOutput.model_rebuild()

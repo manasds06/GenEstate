@@ -33,7 +33,7 @@ from app.models.listing import ListingInput
 logger = logging.getLogger("genestate.claim_checker")
 
 Verdict = Literal["supported", "contradicted", "unsupported"]
-Kind = Literal["property", "location", "market", "other"]
+Kind = Literal["property", "location", "market", "other", "wording"]
 
 
 @dataclass
@@ -282,9 +282,11 @@ async def check_listing_copy(
 
 REWRITE_PROMPT = """You edit real estate marketing copy so that every factual claim is true.
 
-An audit found claims in the COPY that the FACTS do not support. Rewrite the
-COPY so that each listed claim is removed, or replaced with wording the FACTS
-do support. Change nothing else: keep the tone, structure, length, emojis,
+An audit found problems in the COPY: claims the FACTS do not support, or
+wording Ontario advertising rules do not allow (for example saying who the
+home suits instead of describing it). Rewrite the COPY so that each listed
+problem is removed, or replaced with wording the FACTS support that describes
+the home rather than the buyer. Change nothing else: keep the tone, structure, length, emojis,
 hashtags, and any "Subject:" line. Do not add any new facts.
 If an email needs a sign-off, use [Agent Name], [Brokerage].
 
@@ -293,7 +295,7 @@ Return only the rewritten copy.
 FACTS:
 {facts}
 
-UNSUPPORTED CLAIMS:
+PROBLEMS:
 {claims}
 
 COPY:
@@ -318,6 +320,7 @@ class FixResult:
     first: ClaimReport
     final: ClaimReport
     rewritten: bool
+    wording: list = field(default_factory=list)   # wording findings left at the end
 
     def summary(self) -> dict:
         return {
@@ -325,7 +328,20 @@ class FixResult:
             "flagged_before": [c.text for c in self.first.flagged],
             "flagged_after": [c.text for c in self.final.flagged],
             "rewritten": self.rewritten,
+            "wording": [f.to_dict() for f in self.wording],
         }
+
+
+def _wording_problems(text: str, channel: str | None, brokerage: str | None):
+    """Wording findings, plus the violations a rewrite can fix, as Claims."""
+    if channel is None:
+        return [], []
+    from app.services.wording_checker import check_wording
+
+    findings = check_wording(text, channel=channel, brokerage=brokerage)
+    fixable = [Claim(text=f.text, kind="wording", verdict="unsupported", evidence=f.why)
+               for f in findings if f.severity == "violation" and f.text]
+    return findings, fixable
 
 
 async def check_and_fix(
@@ -336,22 +352,30 @@ async def check_and_fix(
     client,
     model: str,
     max_rewrites: int = 1,
+    channel: str | None = None,
+    brokerage: str | None = None,
 ) -> FixResult:
     """
-    Check the copy; if anything is flagged, rewrite those claims and check
-    again. Keeps whichever version has fewer flagged claims, so a bad rewrite
-    can never make the output worse by the checker's own measure.
+    Check the copy (claims, and Ontario wording rules when `channel` is
+    given); if anything is flagged, rewrite those parts and check again.
+    Keeps whichever version has fewer problems, so a bad rewrite can never
+    make the output worse by the checkers' own measure.
     """
     first = await check_listing_copy(copy, listing, facts, client=client, model=model)
-    best_text, best = copy, first
+    findings, fixable = _wording_problems(copy, channel, brokerage)
+    best_text, best, best_findings = copy, first, findings
+    best_problems = first.flagged + fixable
     rewritten = False
     for _ in range(max_rewrites):
-        if not best.flagged:
+        if not best_problems:
             break
-        candidate = await rewrite_copy(best_text, best.flagged, facts, client=client, model=model)
+        candidate = await rewrite_copy(best_text, best_problems, facts, client=client, model=model)
         report = await check_listing_copy(candidate, listing, facts, client=client, model=model)
-        if len(report.flagged) < len(best.flagged):
-            best_text, best, rewritten = candidate, report, True
+        c_findings, c_fixable = _wording_problems(candidate, channel, brokerage)
+        if len(report.flagged) + len(c_fixable) < len(best_problems):
+            best_text, best, best_findings = candidate, report, c_findings
+            best_problems = report.flagged + c_fixable
+            rewritten = True
         else:
             break
-    return FixResult(text=best_text, first=first, final=best, rewritten=rewritten)
+    return FixResult(text=best_text, first=first, final=best, rewritten=rewritten, wording=best_findings)
