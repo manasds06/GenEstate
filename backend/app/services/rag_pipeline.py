@@ -356,7 +356,10 @@ def _assemble_prompt(
 [OUTPUT INSTRUCTIONS]
 {format_instruction.get(output_format, format_instruction[OutputFormat.PLAIN_TEXT])}
 Use ONLY the facts from [PROPERTY DATA]. Style your response after the [REFERENCE DESCRIPTIONS].
-Do NOT invent or assume any details not explicitly stated."""
+Do NOT invent or assume any details not explicitly stated.
+The references are examples of STYLE only. Never copy facts from them: no buyers,
+past sales, prices, market trends, neighbourhood amenities, agent claims or
+brokerage names. Sign off as [Agent Name], [Brokerage]."""
 
     return prompt
 

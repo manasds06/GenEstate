@@ -59,6 +59,11 @@ class Settings(BaseSettings):
     RAG_TOP_K: int = 5              # default number of results to retrieve
     RAG_SIMILARITY_THRESHOLD: float = 0.3  # minimum cosine similarity
 
+    # Claim check: verify generated copy against the input facts and rewrite
+    # any unsupported claims before returning it (see services/claim_checker.py)
+    CLAIM_CHECK_ENABLED: bool = True
+    CLAIM_CHECK_MODEL: str = "gemini-2.5-flash"
+
     # -------------------------------------------------------------------------
     # Market Data Pipeline
     # -------------------------------------------------------------------------

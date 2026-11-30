@@ -1,0 +1,12 @@
+{
+  "sample": "80 judge claims from claims-baseline.jsonl, 40 flagged + 40 supported, seed 42",
+  "labeller": "Claude (second model, blind to judge verdicts); not a human",
+  "labels": "U = checkable claim not traceable to the input; S = stated or follows from it; N = puffery / listing-status boilerplate",
+  "judge_flagged": {"U": 11, "N": 24, "S": 5},
+  "judge_supported": {"S": 38, "U": 1, "N": 1},
+  "flag_precision": 0.275,
+  "miss_rate_in_supported": 0.025,
+  "raw_flagged_rate": 0.128,
+  "corrected_unsupported_rate": 0.055,
+  "corrected_ci95": [0.025, 0.096]
+}

@@ -30,3 +30,6 @@ build/
 
 # Logs
 *.log
+
+# Eval scratch (embedding cache, logs)
+evals/.cache/
