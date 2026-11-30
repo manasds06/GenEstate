@@ -5,6 +5,7 @@
   "n_properties": 30,
   "n_outputs": 90,
   "n_claims": 1152,
+  "n_placeholders_excluded": 0,
   "flagged_rate": 0.050347222222222224,
   "flagged_rate_ci95": [
     0.037383177570093455,

@@ -23,6 +23,7 @@ import asyncio
 import json
 import math
 import random
+import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -179,8 +180,27 @@ async def judge_all(props, gens, out: Path, model: str, conc: int) -> list[dict]
     return rows
 
 
+# Sign-off slots the realtor fills in later. The judge lists them as unsupported
+# claims, but they assert nothing. Only these exact slots are skipped: an
+# invented brokerage name is still a claim.
+_PLACEHOLDER = re.compile(r"(?:\[(?:Agent Name|Brokerage)\][\s,]*)+")
+
+
+def is_placeholder(text: str) -> bool:
+    return bool(_PLACEHOLDER.fullmatch(text.strip()))
+
+
+def _without_placeholders(row: dict) -> dict:
+    claims = [c for c in row["claims"] if not is_placeholder(c["text"])]
+    return {**row, "claims": claims, "n_claims": len(claims),
+            "n_flagged": sum(c["verdict"] != "supported" for c in claims)}
+
+
 def summarize(rows: list[dict], seed: int = 0, n_boot: int = 2000) -> dict:
-    """Claim-level flagged rate, with a bootstrap CI that resamples properties."""
+    """Claim-level flagged rate, with a bootstrap CI that resamples properties.
+    Placeholders stay in the saved judgments and are left out here."""
+    n_raw = sum(len(r["claims"]) for r in rows)
+    rows = [_without_placeholders(r) for r in rows]
     by_prop = defaultdict(lambda: [0, 0])
     for r in rows:
         by_prop[r["id"]][0] += r["n_flagged"]
@@ -208,6 +228,7 @@ def summarize(rows: list[dict], seed: int = 0, n_boot: int = 2000) -> dict:
         "n_properties": len(ids),
         "n_outputs": len(rows),
         "n_claims": sum(r["n_claims"] for r in rows),
+        "n_placeholders_excluded": n_raw - sum(r["n_claims"] for r in rows),
         "flagged_rate": rate(ids),
         "flagged_rate_ci95": [boots[int(0.025 * n_boot)], boots[int(0.975 * n_boot)]],
         "outputs_with_any_flag": sum(r["n_flagged"] > 0 for r in rows) / max(1, len(rows)),

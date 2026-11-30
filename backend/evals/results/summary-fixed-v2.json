@@ -1,0 +1,38 @@
+{
+  "tag": "fixed-v2",
+  "generator_model": "gemini-2.5-flash",
+  "judge_model": "gemini-3.1-pro-preview",
+  "n_properties": 30,
+  "n_outputs": 90,
+  "n_claims": 1071,
+  "n_placeholders_excluded": 71,
+  "flagged_rate": 0.014939309056956116,
+  "flagged_rate_ci95": [
+    0.0074142724745134385,
+    0.023518344308560677
+  ],
+  "outputs_with_any_flag": 0.13333333333333333,
+  "verdicts": {
+    "supported": 1055,
+    "unsupported": 14,
+    "contradicted": 2
+  },
+  "flagged_by_kind": {
+    "property": 14,
+    "location": 2
+  },
+  "by_channel": {
+    "mls": {
+      "flagged_rate": 0.027190332326283987,
+      "outputs_with_any_flag": 0.2
+    },
+    "instagram": {
+      "flagged_rate": 0.009433962264150943,
+      "outputs_with_any_flag": 0.13333333333333333
+    },
+    "email": {
+      "flagged_rate": 0.00949367088607595,
+      "outputs_with_any_flag": 0.06666666666666667
+    }
+  }
+}
