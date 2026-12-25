@@ -3,6 +3,7 @@
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
+import httpx
 import pytest
 
 from devtools.fakes import png
@@ -218,3 +219,38 @@ def test_market_page_without_data(client):
     r = client.get("/api/v1/market/insights", params={"area": "Toronto"})
     assert r.status_code == 200
     assert r.json() == {"rates": None, "national_stats": None, "area_stats": None, "available_areas": []}
+
+
+def test_market_rates_are_fetched_shown_and_survive_an_outage(client, admin, monkeypatch):
+    """The Bank of Canada API is mocked; everything after the HTTP call is real."""
+    from functools import partial
+    from types import SimpleNamespace
+
+    from app.services.scrapers import boc
+
+    rates = {"V122667786": "4.73", "V122667784": "5.19", "V122667782": "4.02", "V39079": "2.75"}
+    bank = {"up": True}
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        if not bank["up"]:
+            return httpx.Response(503)
+        series = request.url.path.split("/")[-2]
+        return httpx.Response(200, json={"observations": [{"d": "2026-01-02", series: {"v": rates[series]}}]})
+
+    monkeypatch.setattr(boc, "httpx", SimpleNamespace(
+        AsyncClient=partial(httpx.AsyncClient, transport=httpx.MockTransport(reply))))
+    expected = {"five_year_fixed": 4.73, "one_to_three_year_fixed": 5.19,
+                "variable_rate": 4.02, "overnight_rate": 2.75, "as_of": "2026-01-02"}
+
+    def shown() -> dict:
+        return client.get("/api/v1/market/insights").json()["rates"]
+
+    try:
+        assert client.post("/api/market/refresh", headers=admin).status_code == 200
+        assert shown() == expected
+        bank["up"] = False
+        client.post("/api/market/refresh", headers=admin)
+        assert shown() == expected
+    finally:
+        client.delete("/api/v1/knowledge/type/market_trends", headers=admin)
+    assert shown() is None
