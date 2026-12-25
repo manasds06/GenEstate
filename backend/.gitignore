@@ -37,3 +37,4 @@ evals/.cache/
 # Local throwaway database (devtools/local_stack.py)
 .localdb/
 .pytest_cache/
+evals/judge_data/examples.jsonl

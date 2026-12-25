@@ -43,7 +43,29 @@ The email prompt asked for "one specific data point (price, market stat, days on
 
 ## Proposal: enough negative examples for a local judge
 
-No training yet. The three November runs hold 92 flagged claims in 3,324, from only 30 properties. That is too few to train on and too few properties to test on.
+### Progress
+
+Started 2026-12-24; code and data are in `backend/evals/judge_data`. No training yet.
+
+- **Done:** 200 properties, split before any copy was written. 32 of the 40 test homes have a feature that never appears in train. Copy is written for every property.
+- **Done:** examples from the old data, all in train: 1,386 made by changing facts, 334 controls (a different fact deleted, so the sentence is still supported), and 1,746 judged sentences, 85 of them flagged.
+- **Checked:** Gemini 3.1 Pro labelled 80 of the made examples without seeing our labels and agreed on 78. One disagreement was fair and that case is now excluded. This is another AI model, not a person.
+- **Started:** 10 of 40 test listings judged: 8 of 407 claims flagged (2.0%).
+- **Left:** 530 pieces to judge at one Pro call each, then the human labels.
+
+From `backend/`, each day until `status` shows everything judged:
+
+```bash
+python -m evals.judge_data.run judge --split test --listings 30
+python -m evals.judge_data.run judge --split val --listings 20
+python -m evals.judge_data.run judge --split train --listings 35
+python -m evals.judge_data.build_examples
+python -m evals.judge_data.run status
+```
+
+### Plan
+
+The three November runs hold 92 flagged claims in 3,324, from only 30 properties. That is too few to train on and too few properties to test on.
 
 **1. Split by property first.** Write about 200 new made-up properties and assign each to train (140), validation (20) or test (40) before generating any copy. Every claim follows its property. The existing 30 were used to tune prompts and judge rules, so they go in train only.
 

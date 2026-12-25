@@ -1,0 +1,36 @@
+{
+  "auditor": "gemini-3.1-pro-preview",
+  "note": "a second AI model, not a person",
+  "agree": {
+    "removal": [
+      33,
+      35
+    ],
+    "number": [
+      15,
+      15
+    ],
+    "control": [
+      30,
+      30
+    ]
+  },
+  "disagreements": [
+    {
+      "source": "removal",
+      "why": "needs updating",
+      "sentence": "The home requires updating, providing a blank canvas to transform and add substantial value.",
+      "ours": "flagged",
+      "auditor": "supported",
+      "reason": "The sentence states the home requires updating, which is supported by the fact that it is sold as-is."
+    },
+    {
+      "source": "removal",
+      "why": "den",
+      "sentence": "Subject: Toronto condo with a den, no parking needed?",
+      "ours": "flagged",
+      "auditor": "supported",
+      "reason": "The sentence mentions a den and no parking needed, which are supported by the facts."
+    }
+  ]
+}
