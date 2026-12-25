@@ -39,11 +39,7 @@ async def fetch_trreb_data() -> list[dict] | None:
             resp = await client.get(
                 TRREB_MARKET_WATCH_URL,
                 headers={
-                    "User-Agent": (
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        "Chrome/120.0.0.0 Safari/537.36"
-                    ),
+                    "User-Agent": "GenEstate/0.1",
                 },
             )
             resp.raise_for_status()

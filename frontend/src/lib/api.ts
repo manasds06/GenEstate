@@ -5,6 +5,7 @@
  * Type definitions live in @/types/api.ts and @/types/listing.ts.
  */
 
+import { ApiError, authFetch, errorMessage } from "@/lib/session";
 import { ListingInput, ListingOutput } from "@/types/listing";
 import type {
     DashboardStats,
@@ -37,255 +38,82 @@ export type {
     MarketRefreshResult,
 } from "@/types/api";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export { ApiError } from "@/lib/session";
 
-// =============================================================================
-// Error class
-// =============================================================================
-
-export class ApiError extends Error {
-    status: number;
-    constructor(message: string, status: number) {
-        super(message);
-        this.status = status;
-        this.name = "ApiError";
-    }
-}
-
-// =============================================================================
-// Auth helpers (internal)
-// =============================================================================
-
-function getAuthToken(): string | null {
-    if (typeof window === "undefined") return null;
-    try {
-        const stored = localStorage.getItem("genestate_auth");
-        if (!stored) return null;
-        const parsed = JSON.parse(stored);
-        return parsed.tokens?.access_token || null;
-    } catch {
-        return null;
-    }
-}
-
-function authHeaders(): Record<string, string> {
-    const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-    };
-    const token = getAuthToken();
-    if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-    }
-    return headers;
+/** Authenticated JSON request. Throws ApiError with a message fit to show. */
+async function request<T>(path: string, fallback: string, init: RequestInit = {}): Promise<T> {
+    const headers = init.body instanceof FormData ? undefined : { "Content-Type": "application/json" };
+    const res = await authFetch(path, { ...init, headers });
+    if (!res.ok) throw new ApiError(await errorMessage(res, fallback), res.status);
+    return res.status === 204 ? (undefined as T) : res.json();
 }
 
 // =============================================================================
 // Listing Generation
 // =============================================================================
 
-export async function generateListing(
-    input: ListingInput
-): Promise<ListingOutput> {
-    const res = await fetch(`${API_URL}/api/v1/generate/listing`, {
+export const generateListing = (input: ListingInput) =>
+    request<ListingOutput>("/api/v1/generate/listing", "Content generation failed. Please try again.", {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(input),
     });
-
-    if (!res.ok) {
-        const errorText = await res.text();
-        throw new ApiError(
-            errorText || "Content generation failed. Please try again.",
-            res.status
-        );
-    }
-
-    return res.json();
-}
-
-// =============================================================================
-// Health
-// =============================================================================
-
-export async function healthCheck(): Promise<boolean> {
-    try {
-        const res = await fetch(`${API_URL}/health`);
-        return res.ok;
-    } catch {
-        return false;
-    }
-}
 
 // =============================================================================
 // Dashboard
 // =============================================================================
 
-export async function fetchDashboardStats(): Promise<DashboardStats> {
-    const res = await fetch(`${API_URL}/api/v1/dashboard/stats`, {
-        headers: authHeaders(),
-    });
-
-    if (!res.ok) {
-        throw new ApiError("Failed to load dashboard.", res.status);
-    }
-
-    return res.json();
-}
+export const fetchDashboardStats = () =>
+    request<DashboardStats>("/api/v1/dashboard/stats", "Failed to load dashboard.");
 
 // =============================================================================
 // Saved Listings
 // =============================================================================
 
-export async function saveListing(input: SaveListingInput): Promise<SavedListing> {
-    const res = await fetch(`${API_URL}/api/v1/listings`, {
+export const saveListing = (input: SaveListingInput) =>
+    request<SavedListing>("/api/v1/listings", "Failed to save listing.", {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify(input),
     });
 
-    if (!res.ok) {
-        const errorText = await res.text();
-        throw new ApiError(errorText || "Failed to save listing.", res.status);
-    }
+export const fetchListings = () =>
+    request<ListingSummary[]>("/api/v1/listings", "Failed to load listings.");
 
-    return res.json();
-}
+export const fetchListing = (id: string) =>
+    request<SavedListing>(`/api/v1/listings/${id}`, "Failed to load listing.");
 
-export async function fetchListings(): Promise<ListingSummary[]> {
-    const res = await fetch(`${API_URL}/api/v1/listings`, {
-        headers: authHeaders(),
-    });
-
-    if (!res.ok) {
-        throw new ApiError("Failed to load listings.", res.status);
-    }
-
-    return res.json();
-}
-
-export async function fetchListing(id: string): Promise<SavedListing> {
-    const res = await fetch(`${API_URL}/api/v1/listings/${id}`, {
-        headers: authHeaders(),
-    });
-
-    if (!res.ok) {
-        throw new ApiError("Listing not found.", res.status);
-    }
-
-    return res.json();
-}
-
-export async function deleteListing(id: string): Promise<void> {
-    const res = await fetch(`${API_URL}/api/v1/listings/${id}`, {
-        method: "DELETE",
-        headers: authHeaders(),
-    });
-
-    if (!res.ok) {
-        throw new ApiError("Failed to delete listing.", res.status);
-    }
-}
+export const deleteListing = (id: string) =>
+    request<void>(`/api/v1/listings/${id}`, "Failed to delete listing.", { method: "DELETE" });
 
 // =============================================================================
 // Virtual Staging
 // =============================================================================
 
-export async function generateStaging(
-    file: File,
-    style: string
-): Promise<StagingJobResponse> {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("style", style);
-
-    const token = getAuthToken();
-    const headers: Record<string, string> = {};
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-
-    const res = await fetch(`${API_URL}/api/v1/staging/generate`, {
-        method: "POST",
-        headers,
-        body: formData,
-    });
-
-    if (!res.ok) {
-        const errorText = await res.text();
-        throw new ApiError(
-            errorText || "Staging failed. Please try again.",
-            res.status
-        );
-    }
-
-    return res.json();
-}
-
-export async function fetchStagingJobs(): Promise<StagingJobResponse[]> {
-    const res = await fetch(`${API_URL}/api/v1/staging/jobs`, {
-        headers: authHeaders(),
-    });
-
-    if (!res.ok) {
-        throw new ApiError("Failed to load staging jobs.", res.status);
-    }
-
-    return res.json();
+export function generateStaging(file: File, style: string): Promise<StagingJobResponse> {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("style", style);
+    return request("/api/v1/staging/generate", "Staging failed. Please try again.", { method: "POST", body });
 }
 
 // =============================================================================
-// Market Intelligence (User-Facing)
+// Market Data
 // =============================================================================
 
-export async function fetchMarketInsights(area?: string): Promise<MarketInsights> {
-    const params = area ? `?area=${encodeURIComponent(area)}` : "";
-    const res = await fetch(`${API_URL}/api/v1/market/insights${params}`, {
-        headers: authHeaders(),
-    });
+export const fetchMarketInsights = (area?: string) =>
+    request<MarketInsights>(
+        `/api/v1/market/insights${area ? `?area=${encodeURIComponent(area)}` : ""}`,
+        "Failed to load market insights."
+    );
 
-    if (!res.ok) {
-        throw new ApiError("Failed to load market insights.", res.status);
-    }
-
-    return res.json();
-}
-
-export async function fetchMarketAreas(): Promise<string[]> {
-    const res = await fetch(`${API_URL}/api/v1/market/areas`, {
-        headers: authHeaders(),
-    });
-
-    if (!res.ok) {
-        throw new ApiError("Failed to load market areas.", res.status);
-    }
-
-    const data = await res.json();
-    return data.areas;
-}
+export const fetchMarketAreas = () =>
+    request<{ areas: string[] }>("/api/v1/market/areas", "Failed to load market areas.").then((d) => d.areas);
 
 // =============================================================================
 // Market Data Admin
 // =============================================================================
 
-export async function fetchMarketStatus(): Promise<MarketDataStatus> {
-    const res = await fetch(`${API_URL}/api/market/status`, {
-        headers: authHeaders(),
-    });
+export const fetchMarketStatus = () =>
+    request<MarketDataStatus>("/api/market/status", "Failed to load market data status.");
 
-    if (!res.ok) {
-        throw new ApiError("Failed to load market data status.", res.status);
-    }
-
-    return res.json();
-}
-
-export async function refreshMarketData(): Promise<MarketRefreshResult> {
-    const res = await fetch(`${API_URL}/api/market/refresh`, {
-        method: "POST",
-        headers: authHeaders(),
-    });
-
-    if (!res.ok) {
-        throw new ApiError("Market data refresh failed.", res.status);
-    }
-
-    return res.json();
-}
+export const refreshMarketData = () =>
+    request<MarketRefreshResult>("/api/market/refresh", "Market data refresh failed.", { method: "POST" });

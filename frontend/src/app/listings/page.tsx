@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
-import { fetchListings, deleteListing, ListingSummary } from "@/lib/api";
+import { ApiError, fetchListings, deleteListing, ListingSummary } from "@/lib/api";
 
 export default function ListingsPage() {
     const { user, loading: authLoading } = useAuth();
@@ -23,24 +23,15 @@ export default function ListingsPage() {
         }
     }, [authLoading, user, router]);
 
-    // Load listings
     useEffect(() => {
         if (!user) return;
-        loadListings();
-    }, [user]);
-
-    const loadListings = async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const data = await fetchListings();
-            setListings(data);
-        } catch {
-            setError("Failed to load listings.");
-        } finally {
-            setLoading(false);
-        }
-    };
+        fetchListings()
+            .then(setListings)
+            .catch((err) => setError(err instanceof ApiError ? err.message : "Failed to load listings."))
+            .finally(() => setLoading(false));
+        // Reload for a different account, not whenever the user object is refreshed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id]);
 
     const handleDelete = async (id: string) => {
         if (!confirm("Delete this saved listing?")) return;

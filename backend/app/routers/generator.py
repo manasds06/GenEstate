@@ -17,6 +17,7 @@ from app.database import get_db
 from app.dependencies import check_credits, get_current_user
 from app.models.listing import ListingInput, ListingOutput
 from app.models.user import User
+from app.services.gemini import AIServiceError
 from app.services.generator import generate_listing_content
 
 logger = logging.getLogger("genestate.routers.generator")
@@ -41,7 +42,7 @@ router = APIRouter(
 async def generate_listing(
     listing: ListingInput,
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> ListingOutput:
     """
     Generate a complete listing content package.
@@ -53,7 +54,7 @@ async def generate_listing(
     The flow:
       1. Validate input (Pydantic handles this)
       2. Check user has sufficient credits (dependency)
-      3. Run parallel RAG generation (MLS + Instagram + Email)
+      3. Run RAG generation (MLS + Instagram + Email)
       4. Return structured output with audit trail
 
     Returns:
@@ -82,16 +83,11 @@ async def generate_listing(
 
         return result
 
-    except RuntimeError as e:
-        # RAG pipeline or Gemini errors
-        logger.error(f"Generation failed for {listing.address}: {e}")
+    except AIServiceError:
+        raise  # worded for the user; see main.ai_service_error_handler
+    except Exception:
+        logger.exception("Unexpected error in listing generation")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Content generation failed: {e}",
-        )
-    except Exception as e:
-        logger.error(f"Unexpected error in listing generation: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An unexpected error occurred. Please try again.",
+            detail="Something went wrong on our side. Please try again. You were not charged.",
         )

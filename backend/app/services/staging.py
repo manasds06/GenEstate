@@ -10,32 +10,52 @@ Vision-First staging pipeline:
 No manual room type selection — the AI figures it out.
 """
 
-import base64
 import logging
 from datetime import datetime, timezone
-from io import BytesIO
 from uuid import UUID
 
-from google import genai
 from google.genai import types
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models.staging import StagingJob, StagingStatus
+from app.services.gemini import AIServiceError, ai_error, client
 from app.services.storage import upload_bytes
 
 logger = logging.getLogger("genestate.staging")
 settings = get_settings()
-
-# Gemini client (reuse the same API key)
-client = genai.Client(api_key=settings.GOOGLE_API_KEY)
 
 # The image-capable model (per Gemini API docs)
 IMAGE_MODEL = settings.IMAGE_MODEL
 
 # The vision model for room detection (regular Gemini works for vision)
 VISION_MODEL = settings.GEMINI_MODEL  # gemini-2.5-flash — supports vision
+
+
+# =============================================================================
+# IMAGE TYPE
+# =============================================================================
+
+class NotARoomError(ValueError):
+    """The photo is not an interior room. The message is safe to show."""
+
+
+EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+
+
+def sniff_image_type(data: bytes) -> str | None:
+    """
+    Read the image type from the file itself. The browser's content type is
+    only the file extension's word for it, so a renamed PDF would get through.
+    """
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
 
 
 # =============================================================================
@@ -100,7 +120,7 @@ STYLE_DESCRIPTIONS: dict[str, str] = {
 # STEP 1: DETECT ROOM TYPE
 # =============================================================================
 
-async def detect_room_type(image_bytes: bytes) -> str:
+async def detect_room_type(image_bytes: bytes, mime_type: str = "image/jpeg") -> str:
     """
     Send the image to Gemini Vision and detect the room type.
 
@@ -120,7 +140,7 @@ async def detect_room_type(image_bytes: bytes) -> str:
     # Build the image part
     image_part = types.Part.from_bytes(
         data=image_bytes,
-        mime_type="image/jpeg",
+        mime_type=mime_type,
     )
 
     response = await client.aio.models.generate_content(
@@ -138,7 +158,7 @@ async def detect_room_type(image_bytes: bytes) -> str:
     # Extract text from parts, skipping any thinking parts
     raw_text = ""
     if response.candidates and response.candidates[0].content:
-        for part in response.candidates[0].content.parts:
+        for part in response.candidates[0].content.parts or []:
             if part.text:
                 raw_text += part.text
 
@@ -208,18 +228,20 @@ def build_staging_prompt(room_type: str, style: str) -> str:
 # STEP 3: GENERATE STAGED IMAGE
 # =============================================================================
 
-async def generate_staged_image(image_bytes: bytes, prompt: str) -> bytes:
+async def generate_staged_image(
+    image_bytes: bytes, prompt: str, mime_type: str = "image/jpeg"
+) -> tuple[bytes, str]:
     """
     Send the original image + staging prompt to the image generation model.
 
-    Returns the staged image as bytes.
+    Returns the staged image and its MIME type.
     """
     logger.info("🎨 Step 3: Generating staged image...")
 
     # Build the image part
     image_part = types.Part.from_bytes(
         data=image_bytes,
-        mime_type="image/jpeg",
+        mime_type=mime_type,
     )
 
     response = await client.aio.models.generate_content(
@@ -230,16 +252,15 @@ async def generate_staged_image(image_bytes: bytes, prompt: str) -> bytes:
         ),
     )
 
-    # Extract the generated image from the response
-    for part in response.candidates[0].content.parts:
-        if part.inline_data is not None:
-            logger.info(
-                f"✅ Staged image generated "
-                f"({len(part.inline_data.data)} bytes)"
-            )
-            return part.inline_data.data
+    content = response.candidates[0].content if response.candidates else None
+    for part in (content.parts if content else None) or []:
+        if part.inline_data is not None and part.inline_data.data:
+            logger.info(f"✅ Staged image generated ({len(part.inline_data.data)} bytes)")
+            return part.inline_data.data, part.inline_data.mime_type or "image/png"
 
-    raise RuntimeError("Image generation returned no image data")
+    raise AIServiceError(
+        "The AI did not return a staged image for this photo. "
+        "Try another photo or style. You were not charged.", 502)
 
 
 # =============================================================================
@@ -249,111 +270,52 @@ async def generate_staged_image(image_bytes: bytes, prompt: str) -> bytes:
 async def process_staging_job(
     job_id: UUID,
     file_bytes: bytes,
+    mime_type: str,
     style: str,
     db: AsyncSession,
 ) -> StagingJob:
     """
-    Run the complete Vision-First staging pipeline for a job.
+    Run the staging pipeline for a job: detect the room, generate the staged
+    image, then store both images and complete the DB record.
 
-    Steps:
-      1. Upload original image to storage
-      2. Detect room type via Gemini Vision
-      3. Build strict staging prompt
-      4. Generate staged image via Gemini Image
-      5. Upload result to storage
-      6. Update DB record
+    Nothing is uploaded until the AI steps have worked, so a failed job leaves
+    no files behind. On failure the caller's transaction rolls back, which
+    removes the job row and refunds the credits.
 
-    Args:
-        job_id:     UUID of the StagingJob to process.
-        file_bytes: Raw image bytes from the upload.
-        style:      Design style key (e.g., "modern", "luxury").
-        db:         Active database session.
-
-    Returns:
-        Updated StagingJob with all fields populated.
+    Raises:
+        NotARoomError: The photo is not a room (message is safe to show).
+        AIServiceError: The AI call failed (message is safe to show).
     """
-    # Fetch the job record
-    result = await db.execute(
-        select(StagingJob).where(StagingJob.id == job_id)
-    )
-    job = result.scalar_one()
+    job = (await db.execute(select(StagingJob).where(StagingJob.id == job_id))).scalar_one()
 
     try:
-        # ------------------------------------------------------------------
-        # Step 1: Upload original image
-        # ------------------------------------------------------------------
-        job.status = StagingStatus.DETECTING.value
-        db.add(job)
-        await db.flush()
-
-        input_path = f"staging/input/{job_id}.jpg"
-        original_url = await upload_bytes(
-            file_bytes=file_bytes,
-            destination_path=input_path,
-            content_type="image/jpeg",
-        )
-        job.original_image_url = original_url
-        logger.info(f"📤 Original uploaded: {input_path}")
-
-        # ------------------------------------------------------------------
-        # Step 2: Detect room type
-        # ------------------------------------------------------------------
-        detected_room = await detect_room_type(file_bytes)
-        job.detected_room_type = detected_room
-
+        detected_room = await detect_room_type(file_bytes, mime_type)
         if detected_room.lower() == "unknown":
-            raise ValueError(
-                "Could not identify this as a room. "
-                "Please upload a clear photo of an interior room."
-            )
-
-        # ------------------------------------------------------------------
-        # Step 3: Build strict prompt
-        # ------------------------------------------------------------------
+            raise NotARoomError(
+                "This does not look like a room. Please upload a clear photo of an "
+                "interior room. You were not charged.")
         prompt = build_staging_prompt(detected_room, style)
-        job.prompt = prompt
-        job.status = StagingStatus.GENERATING.value
-        db.add(job)
-        await db.flush()
-
-        # ------------------------------------------------------------------
-        # Step 4: Generate staged image
-        # ------------------------------------------------------------------
-        staged_bytes = await generate_staged_image(file_bytes, prompt)
-
-        # ------------------------------------------------------------------
-        # Step 5: Upload result to storage
-        # ------------------------------------------------------------------
-        output_path = f"staging/output/{job_id}.jpg"
-        generated_url = await upload_bytes(
-            file_bytes=staged_bytes,
-            destination_path=output_path,
-            content_type="image/jpeg",
-        )
-        logger.info(f"📤 Staged image uploaded: {output_path}")
-
-        # ------------------------------------------------------------------
-        # Step 6: Update DB — SUCCESS
-        # ------------------------------------------------------------------
-        job.generated_image_url = generated_url
-        job.status = StagingStatus.COMPLETED.value
-        job.completed_at = datetime.now(timezone.utc)
-        db.add(job)
-        await db.flush()
-
-        logger.info(
-            f"✅ Staging job {job_id} completed | "
-            f"room={detected_room} | style={style}"
-        )
-        return job
-
-    except Exception as e:
-        # ------------------------------------------------------------------
-        # FAILURE — record error and re-raise
-        # ------------------------------------------------------------------
-        logger.error(f"❌ Staging job {job_id} failed: {e}")
-        job.status = StagingStatus.FAILED.value
-        job.error_message = str(e)
-        db.add(job)
-        await db.flush()
+        staged_bytes, staged_type = await generate_staged_image(file_bytes, prompt, mime_type)
+    except NotARoomError:
         raise
+    except Exception as e:
+        raise ai_error(e, f"Staging job {job_id}") from e
+
+    job.original_image_url = await upload_bytes(
+        file_bytes=file_bytes,
+        destination_path=f"staging/input/{job_id}.{EXTENSIONS[mime_type]}",
+        content_type=mime_type,
+    )
+    job.generated_image_url = await upload_bytes(
+        file_bytes=staged_bytes,
+        destination_path=f"staging/output/{job_id}.{EXTENSIONS.get(staged_type, 'png')}",
+        content_type=staged_type,
+    )
+    job.detected_room_type = detected_room
+    job.prompt = prompt
+    job.status = StagingStatus.COMPLETED.value
+    job.completed_at = datetime.now(timezone.utc)
+    await db.flush()
+
+    logger.info(f"✅ Staging job {job_id} completed | room={detected_room} | style={style}")
+    return job

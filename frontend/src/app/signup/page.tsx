@@ -33,17 +33,11 @@ export default function SignupPage() {
         setLoading(true);
 
         try {
-            await signup(email, password, fullName || undefined);
-            // If we reach here, signup returned tokens → logged in
-            router.push("/generate");
+            const mustConfirm = await signup(email, password, fullName || undefined);
+            if (mustConfirm) setConfirmationSent(true);
+            else router.push("/generate");
         } catch (err) {
-            const msg = err instanceof Error ? err.message : "Signup failed";
-            // Check if the error message indicates email confirmation needed
-            if (msg.includes("check your email") || msg.includes("confirmation")) {
-                setConfirmationSent(true);
-            } else {
-                setError(msg);
-            }
+            setError(err instanceof Error ? err.message : "Signup failed");
         } finally {
             setLoading(false);
         }
@@ -156,7 +150,7 @@ export default function SignupPage() {
                         </div>
 
                         {error && (
-                            <div className="p-3 border border-red-500/30 bg-red-500/10 rounded-sm text-red-400 text-xs">
+                            <div role="alert" className="p-3 border border-red-500/30 bg-red-500/10 rounded-sm text-red-400 text-xs">
                                 {error}
                             </div>
                         )}

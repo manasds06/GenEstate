@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
-import { fetchListing, SavedListing } from "@/lib/api";
+import { ApiError, fetchListing, SavedListing } from "@/lib/api";
 import { formatPrice } from "@/lib/formatters";
 import { cityFromAddress, shortAddress } from "@/lib/address";
 
@@ -33,23 +33,14 @@ export default function ListingDetailPage({
         }
     }, [authLoading, user, router]);
 
-    // Load listing
     useEffect(() => {
-        if (!user || !id) return;
-        loadListing();
-    }, [user, id]);
-
-    const loadListing = async () => {
-        setLoading(true);
-        try {
-            const data = await fetchListing(id);
-            setListing(data);
-        } catch {
-            setError("Listing not found.");
-        } finally {
-            setLoading(false);
-        }
-    };
+        if (!user) return;
+        fetchListing(id)
+            .then(setListing)
+            .catch((err) => setError(err instanceof ApiError ? err.message : "Failed to load listing."))
+            .finally(() => setLoading(false));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id, id]);
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);

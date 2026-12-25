@@ -8,7 +8,6 @@ Actual implementations live in:
     - services/scrapers/boc.py       — Bank of Canada rates
     - services/scrapers/crea.py      — CREA national stats
     - services/scrapers/trreb.py     — TRREB GTA area data
-    - services/scrapers/zillow.py    — Zillow property comps
     - services/market_orchestrator.py — TTL logic + refresh coordination
     - services/market_queries.py      — Zero-LLM structured data queries
 """
@@ -17,7 +16,6 @@ Actual implementations live in:
 from app.services.scrapers.boc import fetch_boc_rates  # noqa: F401
 from app.services.scrapers.crea import fetch_crea_stats  # noqa: F401
 from app.services.scrapers.trreb import fetch_trreb_data  # noqa: F401
-from app.services.scrapers.zillow import fetch_zillow_comps  # noqa: F401
 
 # Orchestrator
 from app.services.market_orchestrator import (  # noqa: F401

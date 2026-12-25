@@ -11,7 +11,15 @@ import logging
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
+
 logger = logging.getLogger("genestate.market_queries")
+settings = get_settings()
+
+
+def _enabled(source: str) -> bool:
+    """Rows from a source that was switched off must not be shown either."""
+    return source in settings.MARKET_SOURCES
 
 
 async def get_structured_boc_rates(db: AsyncSession) -> dict | None:
@@ -22,6 +30,9 @@ async def get_structured_boc_rates(db: AsyncSession) -> dict | None:
         Dict like {"five_year_fixed": 4.31, "overnight_rate": 2.25, "as_of": "2025-12-01"}
         or None if no rates have been ingested yet.
     """
+    if not _enabled("bank_of_canada"):
+        return None
+
     result = await db.execute(
         text("""
             SELECT metadata->'structured_rates' as rates
@@ -47,6 +58,9 @@ async def get_structured_area_stats(db: AsyncSession, area: str) -> dict | None:
         Dict like {"area": "Toronto", "overall": {...}, "by_type": [...]}
         or None if no data exists for this area.
     """
+    if not _enabled("trreb"):
+        return None
+
     # Try exact area match first
     result = await db.execute(
         text("""
@@ -90,6 +104,9 @@ async def get_available_areas(db: AsyncSession) -> list[str]:
     Returns:
         Sorted list of area names (e.g., ["GTA", "Mississauga", "Toronto"]).
     """
+    if not _enabled("trreb"):
+        return []
+
     result = await db.execute(
         text("""
             SELECT DISTINCT metadata->>'area' as area
@@ -111,6 +128,9 @@ async def get_structured_crea_stats(db: AsyncSession) -> dict | None:
         Dict like {"avg_price": 652941, "sales_mom_pct": -5.8, ...}
         or None if no CREA data has been ingested yet.
     """
+    if not _enabled("crea"):
+        return None
+
     result = await db.execute(
         text("""
             SELECT metadata->'structured_national' as stats

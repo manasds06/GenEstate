@@ -71,7 +71,7 @@ export default function MarketPulse({ address }: MarketPulseProps) {
                 </h3>
             </div>
 
-            {city && (
+            {city && data?.area_stats && (
                 <p className="text-[10px] text-[var(--color-cream-muted)] -mt-2">
                     Showing data for{" "}
                     <span className="text-[var(--color-cream)] font-semibold">
@@ -261,7 +261,7 @@ export default function MarketPulse({ address }: MarketPulseProps) {
                     )}
 
                     {/* No area data fallback — show available areas from API */}
-                    {!data.area_stats && city && (
+                    {!data.area_stats && city && availableAreas.length > 0 && (
                         <div className="bg-[#111620] border border-white/5 rounded-sm p-4">
                             <p className="text-[9px] uppercase tracking-widest text-[var(--color-cream-muted)] opacity-70 mb-2">
                                 Area Stats
@@ -296,7 +296,7 @@ export default function MarketPulse({ address }: MarketPulseProps) {
             {!loading && !data && (
                 <div className="bg-[#111620] border border-white/5 rounded-sm p-4">
                     <p className="text-[11px] text-[var(--color-cream-muted)] italic text-center py-2">
-                        Enter an address to see market data
+                        Market data is unavailable right now
                     </p>
                     {!areasLoading && availableAreas.length > 0 && (
                         <div className="mt-3 border-t border-white/5 pt-3">

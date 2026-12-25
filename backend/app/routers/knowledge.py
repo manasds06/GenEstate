@@ -7,8 +7,8 @@ API endpoints for managing the RAG knowledge base:
   - View knowledge base stats
   - Delete documents by ID or type
 
-These endpoints are admin-facing (for the realtor to manage their
-knowledge base) and gated by the credit system.
+The knowledge base is shared: its examples go into every user's prompts. So
+these endpoints are limited to the accounts in ADMIN_EMAILS.
 """
 
 import logging
@@ -27,7 +27,7 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.dependencies import check_credits, get_current_user
+from app.dependencies import require_admin
 from app.models.knowledge import DocType
 from app.models.user import User
 from app.models.schemas.knowledge import (
@@ -40,8 +40,11 @@ from app.models.schemas.knowledge import (
     DeleteResponse,
 )
 from app.services import knowledge_base, storage
+from app.services.gemini import AIServiceError
 
 logger = logging.getLogger("genestate.routers.knowledge")
+
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 router = APIRouter(
     prefix="/api/v1/knowledge",
@@ -59,12 +62,11 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Ingest raw text",
     description="Chunk, embed, and store raw text in the knowledge base.",
-    dependencies=[Depends(check_credits(1))],
 )
 async def ingest_text(
     request: TextIngestRequest,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> IngestResponse:
     """
     Ingest raw text into the knowledge base.
@@ -91,6 +93,8 @@ async def ingest_text(
             doc_type=request.doc_type.value,
         )
 
+    except (HTTPException, AIServiceError):
+        raise
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -110,7 +114,6 @@ async def ingest_text(
     status_code=status.HTTP_201_CREATED,
     summary="Ingest a PDF or CSV file",
     description="Upload a file, store it in Supabase Storage, then ingest its contents.",
-    dependencies=[Depends(check_credits(2))],
 )
 async def ingest_file(
     file: UploadFile = File(
@@ -125,8 +128,8 @@ async def ingest_file(
         default="{}",
         description='Optional metadata as JSON string (e.g., \'{"market_area": "Austin"}\')',
     ),
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> IngestResponse:
     """
     Ingest a PDF or CSV file into the knowledge base.
@@ -158,10 +161,14 @@ async def ingest_file(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid metadata JSON.",
         )
+    if not isinstance(meta, dict):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Metadata must be a JSON object.")
 
     try:
         # Read file bytes
-        file_bytes = await file.read()
+        file_bytes = await file.read(MAX_FILE_SIZE + 1)
+        if len(file_bytes) > MAX_FILE_SIZE:
+            raise ValueError("File too large. Maximum size is 10MB.")
 
         # Step 1: Store the raw file in Supabase Storage
         storage_path = storage.generate_storage_path(
@@ -207,6 +214,8 @@ async def ingest_file(
             storage_url=storage_url,
         )
 
+    except (HTTPException, AIServiceError):
+        raise
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -216,7 +225,7 @@ async def ingest_file(
         logger.error(f"File ingestion failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"File ingestion failed: {e}",
+            detail="File ingestion failed. Please try again.",
         )
 
 
@@ -232,8 +241,8 @@ async def ingest_file(
 )
 async def search_knowledge(
     request: SearchRequest,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> SearchResponse:
     """
     Search the knowledge base using semantic similarity.
@@ -257,6 +266,8 @@ async def search_knowledge(
             total_results=len(results),
         )
 
+    except AIServiceError:
+        raise
     except Exception as e:
         logger.error(f"Search failed: {e}")
         raise HTTPException(
@@ -276,8 +287,8 @@ async def search_knowledge(
     description="Get a breakdown of document counts by type.",
 )
 async def get_stats(
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> StatsResponse:
     """Get knowledge base statistics — total docs and per-type breakdown."""
     try:
@@ -304,8 +315,8 @@ async def get_stats(
 )
 async def delete_document(
     document_id: UUID,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> DeleteResponse:
     """Delete a single knowledge document by ID."""
     try:
@@ -340,8 +351,8 @@ async def delete_document(
 )
 async def delete_by_type(
     doc_type: DocType,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ) -> DeleteResponse:
     """
     Delete ALL documents of a specific type.

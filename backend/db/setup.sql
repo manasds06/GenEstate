@@ -1,130 +1,93 @@
 -- =============================================================================
--- GenEstate Database Setup
--- Source of Truth for Database Schema
+-- GenEstate database setup (Supabase / PostgreSQL 13+ with pgvector)
 -- =============================================================================
--- Run this ONCE against your Supabase PostgreSQL instance.
--- The application also runs these extensions programmatically on startup,
--- but this file serves as documentation and manual setup reference.
+-- Run once: Supabase Dashboard -> SQL Editor -> paste -> Run.
+-- Safe to run again: it never drops or changes existing tables or rows.
 --
--- HOW TO RUN:
---   Option A: Paste into Supabase Dashboard → SQL Editor → Run
---   Option B: psql -h db.your-project.supabase.co -U postgres -f setup.sql
+-- The app also creates missing tables on startup, but only this file turns on
+-- row level security, so run it for any database that Supabase exposes.
+-- Column types mirror app/models/; tests/test_schema.py checks they agree.
 -- =============================================================================
 
-
--- ---------------------------------------------------------------------------
--- 1. Enable Required Extensions
--- ---------------------------------------------------------------------------
-
--- pgvector: Enables vector data type and similarity search operators
--- Required for storing and querying embedding vectors (768-dim from text-embedding-004)
 CREATE EXTENSION IF NOT EXISTS vector;
 
--- uuid-ossp: Generates UUIDs for primary keys (Supabase usually has this enabled)
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
-
--- ---------------------------------------------------------------------------
--- 2. Knowledge Documents Table (RAG Vector Store)
--- ---------------------------------------------------------------------------
--- Stores chunked documents with their embedding vectors for semantic search.
--- Each row = one chunk of a source document.
-
-CREATE TABLE IF NOT EXISTS knowledge_documents (
-    id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-
-    -- The actual text content of this chunk
-    content         TEXT NOT NULL,
-
-    -- 768-dimensional embedding vector from Google text-embedding-004
-    embedding       vector(768) NOT NULL,
-
-    -- Document classification
-    -- Controls which context gets retrieved for each AI feature
-    doc_type        VARCHAR(50) NOT NULL,
-    -- Valid values:
-    --   'mls_description'    → High-performing MLS listing examples
-    --   'instagram_caption'  → Engaging real estate social media captions
-    --   'cold_email'         → Proven agent outreach email templates
-    --   'staging_guide'      → Style guides (Modern, Scandinavian, etc.)
-    --   'market_report'      → Neighborhood/market analysis data
-    --   'hoa_document'       → HOA rules, CC&Rs, restrictions
-    --   'property_data'      → CSV-ingested property records
-
-    -- Flexible metadata for filtering (source file, market area, style, etc.)
-    metadata        JSONB DEFAULT '{}',
-
-    -- Tracking
-    created_at      TIMESTAMPTZ DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ DEFAULT NOW()
+-- Accounts. id is the Supabase Auth user id.
+CREATE TABLE IF NOT EXISTS users (
+    id                  UUID PRIMARY KEY,
+    email               VARCHAR(255) NOT NULL,
+    full_name           VARCHAR(255),
+    stripe_customer_id  VARCHAR(255),
+    subscription_tier   VARCHAR(20) NOT NULL DEFAULT 'free',
+    credits             INTEGER NOT NULL DEFAULT 50,
+    initial_credits     INTEGER NOT NULL DEFAULT 50,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users (email);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_users_stripe_customer_id ON users (stripe_customer_id);
 
+-- Saved listings
+CREATE TABLE IF NOT EXISTS generations (
+    id                  UUID PRIMARY KEY,
+    user_id             UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    address             VARCHAR(500) NOT NULL,
+    price               INTEGER NOT NULL,
+    bedrooms            INTEGER NOT NULL,
+    bathrooms           DOUBLE PRECISION NOT NULL,
+    sqft                INTEGER NOT NULL,
+    style               VARCHAR(50),
+    tone                VARCHAR(50),
+    features            JSONB,
+    mls_description     TEXT NOT NULL,
+    instagram_caption   TEXT NOT NULL,
+    email_subject_line  VARCHAR(500) NOT NULL,
+    email_body          TEXT,
+    key_selling_points  JSONB NOT NULL,
+    staging_images      JSONB,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_generations_user_id ON generations (user_id);
 
--- ---------------------------------------------------------------------------
--- 3. Indexes for Performance
--- ---------------------------------------------------------------------------
+-- Virtual staging jobs
+CREATE TABLE IF NOT EXISTS staging_jobs (
+    id                  UUID PRIMARY KEY,
+    user_id             UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    status              VARCHAR(20) NOT NULL,
+    original_image_url  VARCHAR(2000) NOT NULL,
+    style               VARCHAR(50) NOT NULL,
+    detected_room_type  VARCHAR(100),
+    prompt              TEXT,
+    generated_image_url VARCHAR(2000),
+    error_message       TEXT,
+    credits_charged     INTEGER NOT NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at        TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ix_staging_jobs_user_id ON staging_jobs (user_id);
 
--- IVFFlat index for approximate nearest neighbor search on embeddings
--- lists = 100 is a good starting point; increase as data grows
--- NOTE: This index requires data to exist first. Run AFTER initial seed ingestion.
--- CREATE INDEX IF NOT EXISTS idx_knowledge_embedding
---     ON knowledge_documents
---     USING ivfflat (embedding vector_cosine_ops)
---     WITH (lists = 100);
+-- Knowledge base: one row per text chunk.
+-- 3072 dimensions = gemini-embedding-001. pgvector's HNSW and IVFFlat indexes
+-- stop at 2000 dimensions, so searches scan the table. That is fine for the few
+-- hundred chunks here; past ~50k, index a halfvec cast instead.
+CREATE TABLE IF NOT EXISTS knowledge_documents (
+    id          UUID PRIMARY KEY,
+    content     TEXT NOT NULL,
+    embedding   vector(3072) NOT NULL,
+    doc_type    VARCHAR(50) NOT NULL,
+    metadata    JSONB NOT NULL DEFAULT '{}',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_knowledge_documents_doc_type ON knowledge_documents (doc_type);
+CREATE INDEX IF NOT EXISTS idx_knowledge_metadata ON knowledge_documents USING gin (metadata);
 
--- HNSW index (alternative to IVFFlat — better recall, slightly more memory)
--- Uncomment this instead of IVFFlat if you prefer accuracy over speed:
-CREATE INDEX IF NOT EXISTS idx_knowledge_embedding_hnsw
-    ON knowledge_documents
-    USING hnsw (embedding vector_cosine_ops);
-
--- B-tree index on doc_type for fast metadata filtering
-CREATE INDEX IF NOT EXISTS idx_knowledge_doc_type
-    ON knowledge_documents (doc_type);
-
--- GIN index on metadata JSONB for flexible queries
-CREATE INDEX IF NOT EXISTS idx_knowledge_metadata
-    ON knowledge_documents
-    USING gin (metadata);
-
-
--- ---------------------------------------------------------------------------
--- 4. Auto-update timestamp trigger
--- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = NOW();
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE OR REPLACE TRIGGER trigger_knowledge_updated_at
-    BEFORE UPDATE ON knowledge_documents
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
-
-
--- ---------------------------------------------------------------------------
--- 5. Row Level Security (RLS) — Supabase Best Practice
--- ---------------------------------------------------------------------------
--- Enable RLS but allow all access via service role key (backend-only access)
+-- Row level security. Supabase serves every public table over its REST API to
+-- anyone holding the anon key. With RLS on and no policies, that API returns
+-- nothing. The backend connects as the table owner, which RLS does not limit.
+ALTER TABLE users               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE generations         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE staging_jobs        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE knowledge_documents ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow backend full access"
-    ON knowledge_documents
-    FOR ALL
-    USING (true)
-    WITH CHECK (true);
-
-
--- ===========================================================================
--- NOTES
--- ===========================================================================
--- • The HNSW index works without pre-existing data (unlike IVFFlat).
--- • For production with 10k+ documents, consider switching to IVFFlat with
---   appropriate lists count (sqrt of total rows is a good heuristic).
--- • The embedding dimension (768) matches Google text-embedding-004 output.
--- • JSONB metadata enables filtering by: source_file, market_area, style,
---   price_range, property_type, etc. without schema changes.
--- ===========================================================================
+-- An earlier version of this file added a policy that let everyone in.
+DROP POLICY IF EXISTS "Allow backend full access" ON knowledge_documents;

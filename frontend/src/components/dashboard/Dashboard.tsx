@@ -4,28 +4,23 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
-import { fetchDashboardStats, DashboardStats } from "@/lib/api";
+import { ApiError, fetchDashboardStats, DashboardStats } from "@/lib/api";
 
 export default function Dashboard() {
     const { user } = useAuth();
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!user) return;
-        loadStats();
-    }, [user]);
-
-    const loadStats = async () => {
-        try {
-            const data = await fetchDashboardStats();
-            setStats(data);
-        } catch {
-            // Silently fail — we'll show placeholder data
-        } finally {
-            setLoading(false);
-        }
-    };
+        fetchDashboardStats()
+            .then(setStats)
+            .catch((err) => setError(err instanceof ApiError ? err.message : "Failed to load dashboard."))
+            .finally(() => setLoading(false));
+        // Reload for a different account, not whenever the user object is refreshed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id]);
 
     const formatPrice = (val: number) => val.toLocaleString("en-US");
 
@@ -49,6 +44,18 @@ export default function Dashboard() {
     const creditPercent = stats
         ? Math.min(100, Math.round((stats.credits_remaining / (stats.credits_remaining + stats.credits_used || 1)) * 100))
         : 0;
+
+    if (error) {
+        return (
+            <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-[var(--color-midnight)]">
+                <Navbar variant="app" />
+                <p role="alert" className="text-red-400">{error}</p>
+                <button onClick={() => window.location.reload()} className="btn-gold px-6 py-3 rounded-sm text-xs uppercase tracking-widest font-bold">
+                    Try again
+                </button>
+            </div>
+        );
+    }
 
     if (loading) {
         return (

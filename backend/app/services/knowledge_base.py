@@ -13,9 +13,9 @@ We control every step explicitly for transparency and debuggability.
 
 import io
 import logging
-from uuid import UUID
+from collections import OrderedDict
+from uuid import UUID, uuid4
 
-from google import genai
 from pypdf import PdfReader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sqlalchemy import delete, select, text
@@ -23,12 +23,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models.knowledge import DocType, KnowledgeDocument
+from app.services.gemini import ai_error, client
 
 logger = logging.getLogger("genestate.knowledge_base")
 settings = get_settings()
 
-# Initialize the google-genai client
-client = genai.Client(api_key=settings.GOOGLE_API_KEY)
+# One listing searches with the same text three times, and the market query never
+# changes. Remembering recent query embeddings saves those API calls.
+_query_cache: OrderedDict[str, list[float]] = OrderedDict()
+_QUERY_CACHE_SIZE = 64
 
 
 # =============================================================================
@@ -150,9 +153,9 @@ def chunk_text(text: str) -> list[str]:
 
 async def embed_text(text: str) -> list[float]:
     """
-    Generate a 768-dimensional embedding vector for a text string.
+    Generate a 3072-dimensional embedding vector for a text string.
 
-    Uses Google's text-embedding-004 model. This is the SAME model used
+    Uses Google's gemini-embedding-001 model. This is the SAME model used
     for both ingestion (storing documents) and retrieval (embedding queries),
     which ensures vectors are in the same semantic space.
 
@@ -160,10 +163,10 @@ async def embed_text(text: str) -> list[float]:
         text: The text to embed (chunk or query).
 
     Returns:
-        768-dimensional float vector.
+        3072-dimensional float vector.
 
     Raises:
-        RuntimeError: If the embedding API call fails.
+        AIServiceError: If the embedding API call fails.
     """
     try:
         result = await client.aio.models.embed_content(
@@ -173,34 +176,37 @@ async def embed_text(text: str) -> list[float]:
         return result.embeddings[0].values
 
     except Exception as e:
-        logger.error(f"Embedding failed: {e}")
-        raise RuntimeError(f"Failed to generate embedding: {e}")
+        raise ai_error(e, "Embedding") from e
 
 
 async def embed_query(query: str) -> list[float]:
     """
-    Generate an embedding for a search QUERY.
-
-    Uses task_type="retrieval_query" which optimizes the embedding
-    for finding relevant documents (vs. "retrieval_document" used
-    during ingestion). This asymmetry improves retrieval quality.
+    Generate an embedding for a search query, reusing recent ones.
 
     Args:
         query: The user's search query.
 
     Returns:
-        768-dimensional float vector optimized for retrieval.
+        3072-dimensional float vector.
     """
+    if query in _query_cache:
+        _query_cache.move_to_end(query)
+        return _query_cache[query]
+
     try:
         result = await client.aio.models.embed_content(
             model=settings.EMBEDDING_MODEL,
             contents=query,
         )
-        return result.embeddings[0].values
+        embedding = result.embeddings[0].values
 
     except Exception as e:
-        logger.error(f"Query embedding failed: {e}")
-        raise RuntimeError(f"Failed to embed query: {e}")
+        raise ai_error(e, "Query embedding") from e
+
+    _query_cache[query] = embedding
+    if len(_query_cache) > _QUERY_CACHE_SIZE:
+        _query_cache.popitem(last=False)
+    return embedding
 
 
 # =============================================================================
@@ -241,6 +247,7 @@ async def ingest_text(
 
         # Create the database record
         doc = KnowledgeDocument(
+            id=uuid4(),  # set here: the column default only applies at flush
             content=chunk,
             embedding=embedding,
             doc_type=doc_type.value,

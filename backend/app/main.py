@@ -4,8 +4,7 @@ GenEstate Backend - Main Application Entry Point
 A professional Real Estate SaaS platform empowering realtors with:
 - AI Virtual Staging (Nano Banana)
 - AI Description Generator (Gemini Pro)
-- Comparative Market Analysis (CMA)
-- Market Trends Dashboard
+- Market data (Bank of Canada rates)
 """
 
 import asyncio
@@ -13,8 +12,9 @@ import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.config import get_settings
@@ -26,6 +26,7 @@ from app.routers import listings as listings_router
 from app.routers import dashboard as dashboard_router
 from app.routers import staging as staging_router
 from app.routers import market as market_router
+from app.services.gemini import AIServiceError
 from app.models.generation import Generation  # noqa: F401 — ensures table creation
 from app.models.staging import StagingJob  # noqa: F401 — ensures table creation
 
@@ -53,12 +54,6 @@ class HealthResponse(BaseModel):
     version: str
 
 
-class ErrorResponse(BaseModel):
-    """Standard error response model."""
-    detail: str
-    status_code: int
-
-
 # -----------------------------------------------------------------------------
 # Application Lifespan
 # -----------------------------------------------------------------------------
@@ -75,13 +70,16 @@ async def lifespan(app: FastAPI):
 
     # Fire-and-forget: market data refresh runs in background
     # Server boots immediately — no blocking on external API calls
-    app.state.market_refresh_task = asyncio.create_task(_background_market_refresh())
-    logger.info("📈 Market data refresh scheduled (background)")
+    refresh_task = None
+    if settings.MARKET_REFRESH_ENABLED:
+        refresh_task = asyncio.create_task(_background_market_refresh())
+        logger.info("📈 Market data refresh scheduled (background)")
 
     yield
 
     # Shutdown
-    app.state.market_refresh_task.cancel()
+    if refresh_task:
+        refresh_task.cancel()
     await close_db()
     logger.info("🛑 GenEstate API shutting down...")
 
@@ -134,6 +132,12 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(AIServiceError)
+async def ai_service_error_handler(_: Request, exc: AIServiceError) -> JSONResponse:
+    """Quota, timeout and outage errors from Gemini, already worded for users."""
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
 # -----------------------------------------------------------------------------
 # Register Routers
 # -----------------------------------------------------------------------------
@@ -165,18 +169,11 @@ async def health_check() -> HealthResponse:
     Returns:
         HealthResponse: Current health status with timestamp and version.
     """
-    try:
-        return HealthResponse(
-            status="healthy",
-            timestamp=datetime.now(timezone.utc).isoformat(),
-            version="0.1.0",
-        )
-    except Exception as e:
-        logger.error(f"Health check failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Health check failed",
-        )
+    return HealthResponse(
+        status="healthy",
+        timestamp=datetime.now(timezone.utc).isoformat(),
+        version=settings.APP_VERSION,
+    )
 
 
 # -----------------------------------------------------------------------------
@@ -194,7 +191,7 @@ async def root():
     """
     return {
         "name": "GenEstate API",
-        "version": "0.1.0",
+        "version": settings.APP_VERSION,
         "docs": "/docs",
         "health": "/health",
     }

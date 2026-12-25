@@ -26,20 +26,10 @@ from app.dependencies import check_credits, get_current_user
 from app.models.staging import StagingJob, StagingStatus, StagingStyle
 from app.models.user import User
 from app.models.schemas.staging import StagingJobResponse, StagingJobSummary
-from app.services.staging import process_staging_job
+from app.services.staging import NotARoomError, process_staging_job, sniff_image_type
 
 logger = logging.getLogger("genestate.routers.staging")
 
-
-# =============================================================================
-# ALLOWED IMAGE TYPES
-# =============================================================================
-ALLOWED_CONTENT_TYPES = {
-    "image/jpeg",
-    "image/jpg",
-    "image/png",
-    "image/webp",
-}
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
@@ -80,7 +70,7 @@ async def generate_staging(
         description="Design style for staging",
     ),
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """
     Run the Vision-First virtual staging pipeline.
@@ -95,28 +85,16 @@ async def generate_staging(
     # -------------------------------------------------------------------------
     # Validate file
     # -------------------------------------------------------------------------
-    if file.content_type not in ALLOWED_CONTENT_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                f"Unsupported file type: {file.content_type}. "
-                f"Allowed: JPEG, PNG, WebP."
-            ),
-        )
-
-    file_bytes = await file.read()
-
-    if len(file_bytes) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File too large. Maximum size is 10MB.",
-        )
+    file_bytes = await file.read(MAX_FILE_SIZE + 1)
 
     if not file_bytes:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Uploaded file is empty.")
+    if len(file_bytes) > MAX_FILE_SIZE:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "File too large. Maximum size is 10MB.")
+    mime_type = sniff_image_type(file_bytes)
+    if mime_type is None:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file is empty.",
-        )
+            status.HTTP_400_BAD_REQUEST, "Unsupported file type. Allowed: JPEG, PNG, WebP.")
 
     # -------------------------------------------------------------------------
     # Validate style
@@ -148,7 +126,7 @@ async def generate_staging(
 
     logger.info(
         f"🎨 Staging job created: {job_id} | "
-        f"user={user.email} | style={style}"
+        f"user={user.id} | style={style}"
     )
 
     # -------------------------------------------------------------------------
@@ -158,15 +136,12 @@ async def generate_staging(
         job = await process_staging_job(
             job_id=job_id,
             file_bytes=file_bytes,
+            mime_type=mime_type,
             style=style,
             db=db,
         )
-    except Exception as e:
-        logger.error(f"Staging pipeline failed for job {job_id}: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Staging failed: {str(e)}",
-        )
+    except NotARoomError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e))
 
     return StagingJobResponse(
         id=str(job.id),
@@ -194,7 +169,7 @@ async def generate_staging(
 )
 async def list_staging_jobs(
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """List all staging jobs for the current user, newest first."""
     result = await db.execute(
@@ -230,7 +205,7 @@ async def list_staging_jobs(
 async def get_staging_job(
     job_id: str,
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get details of a specific staging job."""
     from uuid import UUID as UUIDType

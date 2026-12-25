@@ -6,6 +6,7 @@ All environment variables are validated at startup.
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -31,7 +32,12 @@ class Settings(BaseSettings):
     APP_NAME: str = "GenEstate API"
     APP_VERSION: str = "0.1.0"
     APP_ENV: str = "development"  # development | staging | production
-    DEBUG: bool = True
+    DEBUG: bool = False
+    SQL_ECHO: bool = False  # log every SQL statement (very noisy: prints embeddings)
+
+    # Emails of accounts that may manage the knowledge base and market data.
+    # These are shared by every user, so nobody has access unless listed here.
+    ADMIN_EMAILS: list[str] = []
 
     # -------------------------------------------------------------------------
     # Supabase / PostgreSQL
@@ -39,7 +45,6 @@ class Settings(BaseSettings):
     SUPABASE_URL: str
     SUPABASE_KEY: str
     SUPABASE_SERVICE_ROLE_KEY: str # Service role key for storage (bypasses RLS)
-    SUPABASE_JWT_SECRET: str
     DATABASE_URL: str  # postgresql+asyncpg://user:pass@host:port/dbname
 
     # -------------------------------------------------------------------------
@@ -47,9 +52,9 @@ class Settings(BaseSettings):
     # -------------------------------------------------------------------------
     GOOGLE_API_KEY: str
     EMBEDDING_MODEL: str = "models/gemini-embedding-001"
-    EMBEDDING_DIMENSIONS: int = 3072
     GEMINI_MODEL: str = "gemini-2.5-flash"
     IMAGE_MODEL: str = "gemini-2.5-flash-image"
+    GEMINI_TIMEOUT_SECONDS: int = 90        # per call; a hung call must not hang the page
 
     # -------------------------------------------------------------------------
     # RAG Configuration
@@ -74,21 +79,15 @@ class Settings(BaseSettings):
         "Vaughan", "Oakville", "Richmond Hill", "Burlington",
         "Oshawa", "Ajax", "Pickering", "Milton",
     ]
-    ZILLOW_RAPIDAPI_KEY: str = ""           # Optional — Zillow comps (free tier)
+    # Sources the app may fetch and show. CREA and TRREB need written permission
+    # to republish their figures (docs/DATA_SOURCES.md), so they are off.
+    MARKET_SOURCES: list[Literal["bank_of_canada", "crea", "trreb"]] = ["bank_of_canada"]
+    MARKET_REFRESH_ENABLED: bool = True     # refresh in the background while running
 
     # -------------------------------------------------------------------------
     # Supabase Storage
     # -------------------------------------------------------------------------
     SUPABASE_BUCKET_NAME: str = "genestate-assets"
-
-    # -------------------------------------------------------------------------
-    # Stripe (future — not required for development)
-    # -------------------------------------------------------------------------
-    STRIPE_SECRET_KEY: str = ""       # sk_test_... or sk_live_...
-    STRIPE_WEBHOOK_SECRET: str = ""   # whsec_...
-    STRIPE_PRICE_STARTER: str = ""    # price_...
-    STRIPE_PRICE_PRO: str = ""        # price_...
-    STRIPE_PRICE_AGENCY: str = ""     # price_...
 
     # -------------------------------------------------------------------------
     # CORS
