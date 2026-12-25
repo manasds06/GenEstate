@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Minus, Plus, X } from "lucide-react";
 import Field from "@/components/ui/Field";
-import FrontDoor from "@/components/ui/FrontDoor";
+import Section from "@/components/ui/Section";
 import type { ListingForm } from "@/lib/draft";
 import { ListingStyle, ListingTone, PROPERTY_TYPE_LABELS, PropertyType, STYLE_LABELS, TONE_LABELS } from "@/types/listing";
 
@@ -22,6 +22,17 @@ const TONE_HINTS: Record<ListingTone, string> = {
     bold: "Confident and direct",
     witty: "Light, with some humour",
     urgent: "Brisk, act-soon energy",
+};
+
+const STYLE_HINTS: Record<ListingStyle, string> = {
+    luxury: "Refined, high end",
+    cozy: "Warm, homey",
+    modern: "Clean, current",
+    investment: "Numbers first",
+    family: "Space, daily life",
+    farmhouse: "Rural, relaxed",
+    urban: "City living",
+    classic: "Timeless, traditional",
 };
 
 export function checkForm(form: ListingForm): FormErrors {
@@ -51,9 +62,8 @@ export default function PropertyForm({ form, set, errors, featureInput, setFeatu
     const invalid = (key: keyof FormErrors) => ({ "aria-invalid": !!errors[key], "aria-describedby": errors[key] ? `${key}-note` : undefined });
 
     return (
-        <div className="space-y-5">
-            <section className="panel" aria-labelledby="s-property">
-                <h2 id="s-property" className="mb-5 text-2xl">The property</h2>
+        <div>
+            <Section id="s-property" title="The property">
                 <div className="grid gap-5 sm:grid-cols-2">
                     <Field id="address" label="Address" error={errors.address} className="sm:col-span-2">
                         <input id="address" className="input" autoComplete="off" maxLength={500} placeholder="60 Lakeshore Mews, Mississauga, ON" value={form.address} onChange={(e) => set({ address: e.target.value })} {...invalid("address")} />
@@ -88,20 +98,19 @@ export default function PropertyForm({ form, set, errors, featureInput, setFeatu
                         <input id="neighborhood" className="input" autoComplete="off" maxLength={200} placeholder="Port Credit" value={form.neighborhood} onChange={(e) => set({ neighborhood: e.target.value })} />
                     </Field>
                 </div>
-            </section>
+            </Section>
 
             <Features form={form} set={set} input={featureInput} setInput={setFeatureInput} />
 
-            <section className="panel" aria-labelledby="s-voice">
-                <h2 id="s-voice" className="mb-5 text-2xl">How it should sound</h2>
+            <Section id="s-voice" title="How it should sound">
                 <fieldset>
                     <legend className="mb-1.5 font-semibold">Style</legend>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {(Object.entries(STYLE_LABELS) as [ListingStyle, string][]).map(([value, label]) => (
-                            <label key={value} className="choice overflow-hidden">
+                            <label key={value} className="choice px-4 py-3">
                                 <input type="radio" name="style" className="sr-only" checked={form.style === value} onChange={() => set({ style: value })} />
-                                <FrontDoor style={value} className="h-24 w-full" />
-                                <span className="block px-3 py-2.5 font-semibold">{label}</span>
+                                <span className="block text-lg font-bold">{label}</span>
+                                <small>{STYLE_HINTS[value]}</small>
                             </label>
                         ))}
                     </div>
@@ -113,16 +122,14 @@ export default function PropertyForm({ form, set, errors, featureInput, setFeatu
                             <label key={value} className="choice px-4 py-2.5">
                                 <input type="radio" name="tone" className="sr-only" checked={form.tone === value} onChange={() => set({ tone: value })} />
                                 <span className="block font-semibold">{label}</span>
-                                <span className="block text-sm text-soft">{TONE_HINTS[value]}</span>
+                                <small>{TONE_HINTS[value]}</small>
                             </label>
                         ))}
                     </div>
                 </fieldset>
-            </section>
+            </Section>
 
-            <section className="panel" aria-labelledby="s-sign">
-                <h2 id="s-sign" className="text-2xl">Your sign-off</h2>
-                <p className="mb-5 mt-1.5 max-w-prose text-soft">Ontario requires your brokerage&apos;s registered name on every ad. We remember both for next time on this device.</p>
+            <Section id="s-sign" title="Your sign-off" intro={<>Ontario requires your brokerage&apos;s registered name on every ad. We remember both for next time on this device.</>}>
                 <div className="grid gap-5 sm:grid-cols-2">
                     <Field id="agent" label="Your registered name" optional>
                         <input id="agent" className="input" autoComplete="name" maxLength={200} value={form.agentName} onChange={(e) => set({ agentName: e.target.value })} />
@@ -131,7 +138,7 @@ export default function PropertyForm({ form, set, errors, featureInput, setFeatu
                         <input id="brokerage" className="input" autoComplete="organization" maxLength={200} value={form.brokerage} onChange={(e) => set({ brokerage: e.target.value })} />
                     </Field>
                 </div>
-            </section>
+            </Section>
         </div>
     );
 }
@@ -155,7 +162,7 @@ function Stepper({ id, value, onChange, step, noun, aria }: {
 }) {
     const now = Number(value) || 0;
     const move = (by: number) => onChange(String(Math.min(20, Math.max(0, now + by))));
-    const button = "grid size-12 shrink-0 place-items-center rounded-lg border border-[#8fa4ac] bg-surface hover:border-ink disabled:opacity-40";
+    const button = "grid size-13 shrink-0 place-items-center border-[1.5px] border-[#7b8087] bg-surface hover:border-ink disabled:opacity-40";
     return (
         <div className="flex gap-2">
             <button type="button" className={button} disabled={now <= 0} onClick={() => move(-step)} aria-label={`Fewer ${noun}s`}><Minus className="size-5" aria-hidden="true" /></button>
@@ -184,9 +191,7 @@ function Features({ form, set, input, setInput }: {
     };
 
     return (
-        <section className="panel" aria-labelledby="s-features">
-            <h2 id="s-features" className="text-2xl">What stands out</h2>
-            <p className="mb-5 mt-1.5 max-w-prose text-soft">The copy is checked against this list. Be specific: &ldquo;new roof 2024&rdquo; beats &ldquo;updated&rdquo;.</p>
+        <Section id="s-features" title="What stands out" intro={<>The copy is checked against this list. Be specific: &ldquo;new roof 2024&rdquo; beats &ldquo;updated&rdquo;.</>}>
             <Field id="feature" label="Add a feature">
                 <div className="flex gap-2">
                     <input id="feature" className="input" autoComplete="off" maxLength={200} placeholder="rooftop terrace" value={input} disabled={full}
@@ -207,7 +212,7 @@ function Features({ form, set, input, setInput }: {
                 <ul className="mt-4 flex flex-wrap gap-2" aria-label="Your features">
                     {form.features.map((f) => (
                         <li key={f}>
-                            <button type="button" className="flex min-h-11 items-center gap-2 rounded-lg bg-teal px-3.5 text-left font-medium text-white hover:bg-teal-deep"
+                            <button type="button" className="flex min-h-11 items-center gap-2 bg-ink px-3.5 text-left font-medium text-white hover:bg-accent-deep"
                                 onClick={() => { set({ features: form.features.filter((x) => x !== f) }); setNote(`Removed ${f}`); }}>
                                 <span className="[overflow-wrap:anywhere]">{f}</span><X className="size-4 shrink-0" aria-hidden="true" /><span className="sr-only">Remove</span>
                             </button>
@@ -220,13 +225,13 @@ function Features({ form, set, input, setInput }: {
                     <p className="mb-2 text-sm text-soft">Common ones, tap to add</p>
                     <div className="flex flex-wrap gap-2">
                         {ideas.map((s) => (
-                            <button key={s} type="button" onClick={() => add(s)} className="flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed border-[#8fa4ac] px-3 hover:border-solid hover:border-ink">
+                            <button key={s} type="button" onClick={() => add(s)} className="flex min-h-11 items-center gap-1.5 border-[1.5px] border-[#a4a9b0] px-3 hover:border-ink hover:bg-ink hover:text-white">
                                 <Plus className="size-4" aria-hidden="true" />{s}
                             </button>
                         ))}
                     </div>
                 </div>
             )}
-        </section>
+        </Section>
     );
 }

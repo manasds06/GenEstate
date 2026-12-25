@@ -6,7 +6,6 @@ import { Search, Trash2 } from "lucide-react";
 import AppPage from "@/components/layout/AppPage";
 import ListingCard from "@/components/listing/ListingCard";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import FrontDoor from "@/components/ui/FrontDoor";
 import Notice from "@/components/ui/Notice";
 import { shortAddress } from "@/lib/address";
 import { ApiError, deleteListing, fetchListings, ListingSummary } from "@/lib/api";
@@ -55,22 +54,19 @@ function Listings() {
     return (
         <>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-                <h1 className="text-3xl sm:text-4xl">Saved listings</h1>
+                <h1 className="text-4xl sm:text-6xl">Saved listings</h1>
                 {!!listings?.length && <Link href="/generate" className="btn btn-main">New listing</Link>}
             </div>
             <span role="status" className="sr-only">{note}</span>
             {error && <Notice kind="error" className="mb-5">{error}</Notice>}
 
             {!listings ? !error && (
-                <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Loading your listings</span>{[0, 1, 2].map((i) => <div key={i} className="skeleton h-80 !rounded-2xl" />)}</div>
+                <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Loading your listings</span>{[0, 1, 2].map((i) => <div key={i} className="skeleton h-80 !" />)}</div>
             ) : !listings.length ? (
-                <div className="mx-auto max-w-lg overflow-hidden rounded-3xl bg-surface text-center">
-                    <FrontDoor style="family" className="aspect-[16/9] w-full" />
-                    <div className="p-8">
-                        <h2 className="text-2xl">No saved listings yet</h2>
-                        <p className="mt-2 text-soft">Write a listing and save it. You can copy the text again whenever you need it.</p>
-                        <Link href="/generate" className="btn btn-main btn-lg mt-6">Write your first listing</Link>
-                    </div>
+                <div className="on-dark bg-ink p-8 text-white sm:p-14">
+                    <h2 className="text-3xl sm:text-4xl">No saved listings yet</h2>
+                    <p className="mt-4 max-w-prose text-lg text-white/80">Write a listing and save it. You can copy the text again whenever you need it.</p>
+                    <Link href="/generate" className="btn btn-white btn-lg mt-10">Write your first listing</Link>
                 </div>
             ) : (
                 <>
@@ -91,13 +87,13 @@ function Listings() {
                                 <ListingCard key={l.id} {...l}
                                     detail={`${plural(l.bedrooms, "bed")}, ${plural(l.bathrooms, "bath")}, ${fmtNum(l.sqft)} sq ft${l.has_staged_images ? ", staged photos" : ""}`}
                                     action={
-                                        <button type="button" onClick={() => setRemoving(l)} aria-label={`Delete ${shortAddress(l.address)}`} className="-mb-2 -mr-2 grid size-11 place-items-center rounded-lg text-soft hover:bg-brick-soft hover:text-brick">
+                                        <button type="button" onClick={() => setRemoving(l)} aria-label={`Delete ${shortAddress(l.address)}`} className="-mb-2 -mr-2 grid size-11 place-items-center text-soft hover:bg-brick-soft hover:text-brick">
                                             <Trash2 className="size-5" aria-hidden="true" />
                                         </button>
                                     } />
                             ))}
                         </ul>
-                    ) : <p className="panel text-soft">No address matches &ldquo;{query}&rdquo;. <button className="link" onClick={() => setQuery("")}>Show all listings</button></p>}
+                    ) : <p className="text-lg text-soft">No address matches &ldquo;{query}&rdquo;. <button className="link" onClick={() => setQuery("")}>Show all listings</button></p>}
                 </>
             )}
 

@@ -16,7 +16,7 @@ export default function PasswordInput({ id, value, onChange, autoComplete, minLe
             <input id={id} type={shown ? "text" : "password"} required minLength={minLength} autoComplete={autoComplete} aria-describedby={describedBy}
                 className="input !pr-20" value={value} onChange={(e) => onChange(e.target.value)} />
             <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-0 rounded-lg px-4 font-semibold text-teal hover:underline">{shown ? "Hide" : "Show"}</button>
+                className="absolute inset-y-0 right-0 px-4 font-semibold text-accent hover:underline">{shown ? "Hide" : "Show"}</button>
         </div>
     );
 }

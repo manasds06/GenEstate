@@ -36,13 +36,13 @@ function Market() {
 
     return (
         <>
-            <h1 className="text-3xl sm:text-4xl">Market data</h1>
+            <h1 className="text-4xl sm:text-6xl">Market data</h1>
             <p className="mb-8 mt-2 max-w-prose text-soft">Your listing copy may quote one of these figures.</p>
             {error && <Notice kind="error" className="mb-5">{error}</Notice>}
 
-            <section className="panel" aria-labelledby="rates">
+            <section className="border-t-2 border-ink pt-7" aria-labelledby="rates">
                 <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                    <h2 id="rates" className="text-2xl">Mortgage and policy rates</h2>
+                    <h2 id="rates" className="text-3xl">Mortgage and policy rates</h2>
                     {rates && <p className="text-soft">Bank of Canada, {fmtDay(rates.as_of)}</p>}
                 </div>
                 {rates ? (
@@ -57,8 +57,8 @@ function Market() {
             </section>
 
             {national && (
-                <section className="panel mt-5" aria-labelledby="national">
-                    <h2 id="national" className="mb-5 text-2xl">Canada, from CREA</h2>
+                <section className="mt-12 border-t-2 border-ink pt-7" aria-labelledby="national">
+                    <h2 id="national" className="mb-5 text-3xl">Canada, from CREA</h2>
                     <Facts rows={[
                         ["Average price", fmtPrice(national.avg_price), national.avg_price],
                         ["Average price, past year", fmtPct(national.avg_price_yoy_pct), national.avg_price_yoy_pct],
@@ -72,9 +72,9 @@ function Market() {
             )}
 
             {data && (data.available_areas.length ? (
-                <section className="panel mt-5" aria-labelledby="area">
+                <section className="mt-12 border-t-2 border-ink pt-7" aria-labelledby="area">
                     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-                        <h2 id="area" className="text-2xl">{area || "Your area"}, from TRREB</h2>
+                        <h2 id="area" className="text-3xl">{area || "Your area"}, from TRREB</h2>
                         <select aria-label="Area" className="input !w-auto" value={area} onChange={(e) => setArea(e.target.value)}>
                             {data.available_areas.map((a) => <option key={a}>{a}</option>)}
                         </select>
@@ -97,17 +97,17 @@ function Market() {
                     ) : <p className="text-soft">No figures for {area || "this area"} yet.</p>}
                 </section>
             ) : (
-                <section className="mt-12" aria-labelledby="reports">
-                    <h2 id="reports" className="text-2xl">Sales figures for your area</h2>
+                <section className="mt-16 border-t-2 border-ink pt-7" aria-labelledby="reports">
+                    <h2 id="reports" className="text-3xl">Sales figures for your area</h2>
                     <p className="mb-5 mt-2 max-w-prose text-soft">The real estate boards publish these. They need permission to be shown here, so read them at the source.</p>
                     <div className="grid gap-5 sm:grid-cols-2">
                         {[
                             { name: "TRREB Market Watch", desc: "Monthly GTA sales, prices and days on market by area", href: "https://trreb.ca/market-data/market-watch/" },
                             { name: "CREA housing statistics", desc: "National sales, average prices and the MLS® Home Price Index", href: "https://stats.crea.ca/en-CA/" },
                         ].map((r) => (
-                            <a key={r.name} href={r.href} target="_blank" rel="noreferrer" className="panel group block">
-                                <span className="flex items-center gap-2 text-lg font-bold tracking-tight group-hover:underline">{r.name}<ExternalLink className="size-4 text-soft" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span></span>
-                                <span className="mt-1 block text-soft">{r.desc}</span>
+                            <a key={r.name} href={r.href} target="_blank" rel="noreferrer" className="group block bg-ground p-6 hover:bg-ink hover:text-white">
+                                <span className="flex items-center gap-2 text-lg font-bold tracking-tight">{r.name}<ExternalLink className="size-4" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span></span>
+                                <span className="mt-1 block opacity-75">{r.desc}</span>
                             </a>
                         ))}
                     </div>

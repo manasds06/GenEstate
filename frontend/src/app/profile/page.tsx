@@ -18,12 +18,12 @@ function Account() {
 
     return (
         <div className="mx-auto max-w-2xl">
-            <h1 className="mb-8 text-3xl sm:text-4xl">Your account</h1>
-            <section className="rounded-2xl bg-sky p-6 sm:p-8">
-                <h2 className="text-2xl">{isUnlimited(user) ? "Unlimited credits" : `${plural(user.credits, "credit")} left`}</h2>
+            <h1 className="mb-8 text-4xl sm:text-6xl">Your account</h1>
+            <section className="bg-ink p-6 text-white sm:p-10">
+                <h2 className="text-4xl">{isUnlimited(user) ? "Unlimited credits" : `${plural(user.credits, "credit")} left`}</h2>
                 <p className="mt-2">A listing costs {plural(LISTING_COST, "credit")} and a staged photo costs {STAGING_COST}. You&apos;re never charged when something fails. Extra credits are not on sale yet.</p>
             </section>
-            <dl className="panel mt-5 divide-y divide-line !py-2">
+            <dl className="mt-8 divide-y divide-line border-y-2 border-ink">
                 {rows.map(([label, value]) => (
                     <div key={label} className="flex flex-wrap justify-between gap-x-6 py-4">
                         <dt className="text-soft">{label}</dt>

@@ -8,7 +8,7 @@ import PropertyForm, { checkForm, FormErrors, MAX_FEATURES } from "@/components/
 import StagingPanel, { StagedImage } from "@/components/generate/StagingPanel";
 import ListingCopy from "@/components/listing/ListingCopy";
 import PropertyFacts from "@/components/listing/PropertyFacts";
-import FrontDoor from "@/components/ui/FrontDoor";
+import HouseNumber from "@/components/ui/HouseNumber";
 import Notice from "@/components/ui/Notice";
 import { useAuth } from "@/lib/auth-context";
 import { shortAddress } from "@/lib/address";
@@ -173,11 +173,12 @@ function NewListing() {
 
     if (view === "writing") {
         return (
-            <div className="mx-auto max-w-xl overflow-hidden rounded-3xl bg-surface">
-                <FrontDoor style={form.style} address={form.address} opening className="h-64 w-full sm:h-80" />
-                <div className="p-6 text-center sm:p-10" role="status">
-                    <h1 ref={top} tabIndex={-1} className="text-3xl outline-none">Writing your listing</h1>
-                    <p className="mt-3 text-soft">We write three pieces, then check each claim against the details you entered. This usually takes under a minute. Keep this page open.</p>
+            <div className="on-dark flex min-h-[70svh] flex-col justify-between bg-ink p-6 text-white sm:p-12" role="status">
+                <HouseNumber address={form.address} className="aspect-[2/1] w-full max-w-xl" />
+                <div className="mt-12">
+                    <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-6xl">Writing your listing</h1>
+                    <div className="mt-8 h-1.5 overflow-hidden bg-white/25" aria-hidden="true"><div className="running h-full w-1/3 bg-white" /></div>
+                    <p className="mt-6 max-w-prose text-lg text-white/80">We write three pieces, then check each claim against the details you entered. This usually takes under a minute. Keep this page open.</p>
                     <Elapsed />
                 </div>
             </div>
@@ -190,7 +191,7 @@ function NewListing() {
                 <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <button type="button" onClick={() => { setError(null); setView("form"); }} className="link inline-flex min-h-11 items-center gap-1.5"><ArrowLeft className="size-4" aria-hidden="true" />Change details</button>
-                        <h1 ref={top} tabIndex={-1} className="text-3xl outline-none sm:text-4xl">Your copy for {shortAddress(result.input.address)}</h1>
+                        <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-6xl">{shortAddress(result.input.address)}</h1>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         {savedId && !changed ? (
@@ -204,10 +205,10 @@ function NewListing() {
                     </div>
                 </div>
                 {error && <Notice kind="error" className="mb-5">{error}</Notice>}
-                <div className="grid items-start gap-6 lg:grid-cols-[1fr_19rem]">
+                <div className="grid items-start gap-8 lg:grid-cols-[1fr_21rem]">
                     <ListingCopy text={result.text} photos={staged} checks={result.checks}
                         onChange={(text) => { setResult({ ...result, text }); setChanged(true); }} />
-                    <PropertyFacts home={{ ...result.input, style: result.input.style }} />
+                    <PropertyFacts home={result.input} />
                 </div>
             </>
         );
@@ -220,7 +221,7 @@ function NewListing() {
         <form noValidate onSubmit={(e) => { e.preventDefault(); write(); }}>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 ref={top} tabIndex={-1} className="text-3xl outline-none sm:text-4xl">New listing</h1>
+                    <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-6xl">New listing</h1>
                     <p className="mt-2 text-soft">Fill this in once and get all three pieces.</p>
                 </div>
                 <div className="flex gap-3">
@@ -228,22 +229,22 @@ function NewListing() {
                     {(form.address || form.price || form.features.length > 0) && <button type="button" className="btn btn-plain" onClick={clearForm}>Clear form</button>}
                 </div>
             </div>
-            <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-                <div className="min-w-0 space-y-5">
+            <div className="grid items-start gap-10 lg:grid-cols-[1fr_21rem]">
+                <div className="min-w-0 border-b-2 border-ink">
                     <PropertyForm form={form} set={set} errors={errors} featureInput={featureInput} setFeatureInput={setFeatureInput} />
                     <StagingPanel photos={photos} setPhotos={setPhotos} style={photoStyle} setStyle={setPhotoStyle} refreshUser={refreshUser} />
                 </div>
-                <aside className="overflow-hidden rounded-2xl bg-surface lg:sticky lg:top-24" aria-label="Your listing so far">
-                    <FrontDoor style={form.style} address={form.address} className="hidden h-44 w-full lg:block" />
+                <aside className="on-dark bg-ink text-white lg:sticky lg:top-24" aria-label="Your listing so far">
+                    <HouseNumber address={form.address} className="mx-6 mt-6 hidden aspect-[2/1] lg:flex" />
                     <div className="p-5 sm:p-6">
-                        <p className="text-xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere]">{form.address.trim() ? shortAddress(form.address) : "Your listing"}</p>
+                        <p className="text-2xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere]">{form.address.trim() ? shortAddress(form.address) : "Your listing"}</p>
                         {form.price && <p className="mt-1 text-lg font-semibold">{fmtPrice(Number(form.price))}</p>}
                         {(form.bedrooms || form.bathrooms || form.sqft) && (
-                            <p className="text-soft">{[form.bedrooms && plural(Number(form.bedrooms), "bed"), form.bathrooms && plural(Number(form.bathrooms), "bath"), form.sqft && `${fmtNum(Number(form.sqft))} sq ft`].filter(Boolean).join(", ")}</p>
+                            <p className="text-white/75">{[form.bedrooms && plural(Number(form.bedrooms), "bed"), form.bathrooms && plural(Number(form.bathrooms), "bath"), form.sqft && `${fmtNum(Number(form.sqft))} sq ft`].filter(Boolean).join(", ")}</p>
                         )}
                         {missing.length > 0 && (
                             <div className="mt-4">
-                                <p className="text-sm text-soft">Still needed</p>
+                                <p className="text-white/75">Still needed</p>
                                 <div className="mt-1 flex flex-wrap gap-x-4">
                                     {missing.map(({ key, label }) => <button key={key} type="button" className="link min-h-9" onClick={() => document.getElementById(key)?.focus()}>{label}</button>)}
                                 </div>
@@ -252,7 +253,7 @@ function NewListing() {
                         {error && <Notice kind="error" className="mt-4">{error}</Notice>}
                         {broke && <Notice kind="warn" className="mt-4">You have no credits left, so a listing can&apos;t be written.</Notice>}
                         <button className="btn btn-main btn-lg mt-5 w-full" disabled={broke}>Write my listing</button>
-                        <p className="mt-2 text-center text-sm text-soft">Costs {plural(LISTING_COST, "credit")}. Free if it fails.</p>
+                        <p className="mt-3 text-center text-sm text-white/75">Costs {plural(LISTING_COST, "credit")}. Free if it fails.</p>
                         <RateNote />
                     </div>
                 </aside>
@@ -267,7 +268,7 @@ function Elapsed() {
         const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
         return () => clearInterval(timer);
     }, []);
-    return <p className="mt-5 text-sm text-soft" aria-hidden="true">{plural(seconds, "second")} so far</p>;
+    return <p className="mt-3 text-white/70" aria-hidden="true">{plural(seconds, "second")} so far</p>;
 }
 
 /** The one market figure the copy may quote, so a rate in the text is no surprise. */
@@ -277,5 +278,5 @@ function RateNote() {
         fetchMarketInsights().then((m) => setRate(m.rates?.five_year_fixed ?? null)).catch(() => { /* optional note */ });
     }, []);
     if (rate == null) return null;
-    return <p className="mt-4 border-t border-line pt-4 text-sm text-soft">The copy may quote a current mortgage rate, such as {fmtRate(rate)} for 5-year fixed. <Link href="/market" className="link">See rates</Link></p>;
+    return <p className="mt-5 border-t border-white/25 pt-4 text-sm text-white/75">The copy may quote a current mortgage rate, such as {fmtRate(rate)} for 5-year fixed. <Link href="/market" className="link">See rates</Link></p>;
 }

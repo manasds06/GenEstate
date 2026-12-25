@@ -48,21 +48,21 @@ function Status() {
         <div className="mx-auto max-w-3xl">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl sm:text-4xl">Data sources</h1>
+                    <h1 className="text-4xl sm:text-6xl">Data sources</h1>
                     <p className="mt-2 text-soft">Market data that listing copy may quote. Sources that are switched off are not shown.</p>
                 </div>
                 {status && <button type="button" className="btn btn-main" onClick={refresh} disabled={refreshing}>{refreshing ? "Refreshing" : "Refresh now"}</button>}
             </div>
             {error && <Notice kind="error" className="mb-5">{error}</Notice>}
             {done && <Notice kind="ok" className="mb-5"><span role="status">Refresh finished. {done}</span></Notice>}
-            {!status ? !error && <div className="skeleton h-32 !rounded-2xl" role="status"><span className="sr-only">Loading data sources</span></div> : (
+            {!status ? !error && <div className="skeleton h-32 !" role="status"><span className="sr-only">Loading data sources</span></div> : (
                 <ul className="space-y-4">
                     {SOURCES.map(({ key, label, description }) => {
                         const s = status.sources[key];
                         if (!s?.enabled) return null;
-                        const [text, tone] = !s.last_refresh ? ["No data yet", "bg-ground text-soft"] : s.stale ? ["Out of date", "bg-door-soft text-[#6b4700]"] : ["Up to date", "bg-leaf-soft text-leaf"];
+                        const [text, tone] = !s.last_refresh ? ["No data yet", "bg-ground text-soft"] : s.stale ? ["Out of date", "bg-brick text-white"] : ["Up to date", "bg-ink text-white"];
                         return (
-                            <li key={key} className="panel flex flex-wrap items-start justify-between gap-4">
+                            <li key={key} className="border-t-2 border-ink pt-5 pb-3 flex flex-wrap items-start justify-between gap-4">
                                 <div>
                                     <h2 className="text-lg">{label}</h2>
                                     <p className="text-soft">{description}</p>
@@ -70,7 +70,7 @@ function Status() {
                                         {s.last_refresh ? `Last refreshed ${new Date(s.last_refresh).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}, ` : ""}{plural(s.chunks, "entry", "entries")} stored
                                     </p>
                                 </div>
-                                <span className={`rounded-lg px-3 py-1 text-sm font-semibold ${tone}`}>{text}</span>
+                                <span className={` px-3 py-1 text-sm font-semibold ${tone}`}>{text}</span>
                             </li>
                         );
                     })}

@@ -10,9 +10,9 @@ export default function Bars({ rows, format }: {
             {known.map(({ label, value, main }) => (
                 <div key={label} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[14rem_1fr_7rem]">
                     <dt className={main ? "font-semibold" : ""}>{label}</dt>
-                    <dd className="text-right text-lg font-bold sm:order-last">{format(value)}</dd>
-                    <dd aria-hidden="true" className="col-span-2 h-4 rounded-r bg-ground sm:col-span-1">
-                        <span className={`block h-full rounded-r ${main ? "bg-teal" : "bg-[#7fa9b5]"}`} style={{ width: `${(value / max) * 100}%` }} />
+                    <dd className="text-right text-2xl font-bold tracking-tight sm:order-last">{format(value)}</dd>
+                    <dd aria-hidden="true" className="col-span-2 h-8 bg-ground sm:col-span-1">
+                        <span className={`block h-full ${main ? "bg-accent" : "bg-ink"}`} style={{ width: `${(value / max) * 100}%` }} />
                     </dd>
                 </div>
             ))}
