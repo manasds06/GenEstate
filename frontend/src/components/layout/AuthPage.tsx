@@ -9,7 +9,7 @@ export default function AuthPage({ title, intro, children, footer }: { title: st
             <main className="flex flex-col px-5 py-6 sm:px-12">
                 <Link href="/" className="flex min-h-11 items-center self-start" aria-label="GenEstate home"><Logo /></Link>
                 <div className="m-auto w-full max-w-lg py-10">
-                    <h1 className="text-5xl sm:text-6xl">{title}</h1>
+                    <h1 className="text-4xl sm:text-5xl">{title}</h1>
                     {intro && <p className="mt-4 text-lg text-soft">{intro}</p>}
                     <div className="mt-10">{children}</div>
                     {footer && <p className="mt-6 text-soft">{footer}</p>}

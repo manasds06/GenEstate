@@ -18,9 +18,9 @@ function Account() {
 
     return (
         <div className="mx-auto max-w-2xl">
-            <h1 className="mb-8 text-4xl sm:text-6xl">Your account</h1>
+            <h1 className="mb-8 text-4xl sm:text-5xl">Your account</h1>
             <section className="bg-ink p-6 text-white sm:p-10">
-                <h2 className="text-4xl">{isUnlimited(user) ? "Unlimited credits" : `${plural(user.credits, "credit")} left`}</h2>
+                <h2 className="display text-4xl">{isUnlimited(user) ? "Unlimited credits" : `${plural(user.credits, "credit")} left`}</h2>
                 <p className="mt-2">A listing costs {plural(LISTING_COST, "credit")} and a staged photo costs {STAGING_COST}. You&apos;re never charged when something fails. Extra credits are not on sale yet.</p>
             </section>
             <dl className="mt-8 divide-y divide-line border-y-2 border-ink">
