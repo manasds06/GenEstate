@@ -51,16 +51,13 @@ Started 2026-12-24; code and data are in `backend/evals/judge_data`. No training
 - **Done:** examples from the old data, all in train: 1,386 made by changing facts, 334 controls (a different fact deleted, so the sentence is still supported), and 1,746 judged sentences, 85 of them flagged.
 - **Checked:** Gemini 3.1 Pro labelled 80 of the made examples without seeing our labels and agreed on 78. One disagreement was fair and that case is now excluded. This is another AI model, not a person.
 - **Started:** 10 of 40 test listings judged: 8 of 407 claims flagged (2.0%).
-- **Left:** 530 pieces to judge at one Pro call each, then the human labels.
+- **Left:** 570 pieces to judge at one Pro call each (about 6 days), then the human labels.
 
 From `backend/`, each day until `status` shows everything judged:
 
 ```bash
-python -m evals.judge_data.run judge --split test --listings 30
-python -m evals.judge_data.run judge --split val --listings 20
-python -m evals.judge_data.run judge --split train --listings 35
+python -m evals.judge_data.run daily   # up to 105 Pro calls: test, then val, then train
 python -m evals.judge_data.build_examples
-python -m evals.judge_data.run status
 ```
 
 ### Plan
@@ -79,4 +76,4 @@ The three November runs hold 92 flagged claims in 3,324, from only 30 properties
 
 **6. Decide in advance what counts as success.** On the test set, the local model should catch at least as many real problems as 3.8 Flash at 90% precision. At about 0.7 real errors per listing, 40 test listings hold only about 27, so expect wide intervals; add test properties if the result is close. If fact removal alone does not beat an untrained entailment model on validation, stop there.
 
-Total: about 540 Pro calls over 4 to 6 days, plus about an hour of human labelling.
+Total: about 600 Pro calls over 4 to 6 days, plus about an hour of human labelling.

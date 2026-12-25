@@ -63,3 +63,60 @@ def test_sign_off_flags_are_not_training_errors(text):
 def test_the_rule_left_out_of_train_copy_is_still_in_the_live_prompt():
     from app.services.rag_pipeline import OutputFormat, _assemble_prompt
     assert STYLE_ONLY_RULE in _assemble_prompt("facts", "refs", OutputFormat.PLAIN_TEXT)
+
+
+def _fake_judging(tmp_path, monkeypatch, fail_after=None):
+    """A small judge-data folder and a stand-in for the paid judge call."""
+    from types import SimpleNamespace
+
+    from google.genai import errors
+
+    from evals import run_claim_eval
+    from evals.judge_data import run
+
+    props = [{**HOME, "id": f"{s}{i}", "split": s} for s in ("test", "val", "train") for i in range(3)]
+    (tmp_path / "properties.jsonl").write_text("".join(json.dumps(p) + "\n" for p in props))
+    for s in ("test", "val", "train"):
+        (tmp_path / f"copy-{s}.jsonl").write_text("".join(
+            json.dumps({"id": p["id"], "mls": "a", "instagram": "b", "email": "c"}) + "\n" for p in props if p["split"] == s))
+    calls = []
+
+    async def fake(*args, **kwargs):
+        if fail_after is not None and len(calls) >= fail_after:
+            raise errors.ClientError(429, {"error": {"message": "quota"}})
+        calls.append(1)
+        return SimpleNamespace(to_dict=lambda: {"claims": []})
+
+    async def no_wait(fn, *a, **kw):
+        return await fn(*a, **kw)
+
+    monkeypatch.setattr(run, "HERE", tmp_path)
+    monkeypatch.setattr(run_claim_eval, "check_listing_copy", fake)
+    monkeypatch.setattr(run_claim_eval, "retry", no_wait)
+
+    def judged(split):
+        path = tmp_path / f"judged-{split}.jsonl"
+        return [json.loads(x)["id"] for x in path.read_text().splitlines()] if path.exists() else []
+    return run, calls, judged
+
+
+def test_a_second_day_keeps_the_first_days_judgments(tmp_path, monkeypatch):
+    import asyncio
+    run, calls, judged = _fake_judging(tmp_path, monkeypatch)
+    asyncio.run(run.judge("test", 2, 1))
+    asyncio.run(run.judge("test", 2, 1))
+    assert len(judged("test")) == len(calls) == 9 and set(judged("test")) == {"test0", "test1", "test2"}
+
+
+def test_daily_fills_test_then_val_then_train_and_stays_in_budget(tmp_path, monkeypatch):
+    import asyncio
+    run, calls, judged = _fake_judging(tmp_path, monkeypatch)
+    asyncio.run(run.daily(5, 1))
+    assert (len(judged("test")), len(judged("val")), len(judged("train")), len(calls)) == (9, 6, 0, 15)
+
+
+def test_daily_stops_at_the_quota_and_keeps_what_was_judged(tmp_path, monkeypatch, capsys):
+    import asyncio
+    run, calls, judged = _fake_judging(tmp_path, monkeypatch, fail_after=4)
+    asyncio.run(run.daily(9, 1))
+    assert len(judged("test")) == 4 and judged("val") == [] and "quota" in capsys.readouterr().out
