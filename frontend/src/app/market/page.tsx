@@ -37,7 +37,7 @@ function Market() {
     return (
         <>
             <h1 className="text-3xl sm:text-4xl">Market data</h1>
-            <p className="mb-8 mt-2 max-w-prose text-soft">Your listing copy may quote one of these figures. It never predicts where they are going.</p>
+            <p className="mb-8 mt-2 max-w-prose text-soft">Your listing copy may quote one of these figures.</p>
             {error && <Notice kind="error" className="mb-5">{error}</Notice>}
 
             <section className="panel" aria-labelledby="rates">

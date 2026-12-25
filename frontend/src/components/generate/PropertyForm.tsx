@@ -186,7 +186,7 @@ function Features({ form, set, input, setInput }: {
     return (
         <section className="panel" aria-labelledby="s-features">
             <h2 id="s-features" className="text-2xl">What stands out</h2>
-            <p className="mb-5 mt-1.5 max-w-prose text-soft">The copy only mentions features you list here, so be specific: &ldquo;new roof 2024&rdquo; beats &ldquo;updated&rdquo;.</p>
+            <p className="mb-5 mt-1.5 max-w-prose text-soft">The copy is checked against this list. Be specific: &ldquo;new roof 2024&rdquo; beats &ldquo;updated&rdquo;.</p>
             <Field id="feature" label="Add a feature">
                 <div className="flex gap-2">
                     <input id="feature" className="input" autoComplete="off" maxLength={200} placeholder="rooftop terrace" value={input} disabled={full}

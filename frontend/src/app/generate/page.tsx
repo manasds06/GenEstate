@@ -6,25 +6,19 @@ import { ArrowLeft, Bookmark, Check } from "lucide-react";
 import AppPage from "@/components/layout/AppPage";
 import PropertyForm, { checkForm, FormErrors, MAX_FEATURES } from "@/components/generate/PropertyForm";
 import StagingPanel, { StagedImage } from "@/components/generate/StagingPanel";
-import ListingCopy, { CopyText } from "@/components/listing/ListingCopy";
+import ListingCopy from "@/components/listing/ListingCopy";
 import PropertyFacts from "@/components/listing/PropertyFacts";
 import FrontDoor from "@/components/ui/FrontDoor";
 import Notice from "@/components/ui/Notice";
 import { useAuth } from "@/lib/auth-context";
 import { shortAddress } from "@/lib/address";
 import { ApiError, fetchMarketInsights, generateListing, saveListing } from "@/lib/api";
-import { clearDraft, ListingForm, loadDraft, saveDraft, saveSignOff } from "@/lib/draft";
+import { clearDraft, ListingForm, loadDraft, loadUnsavedCopy, saveDraft, saveSignOff, saveUnsavedCopy, UnsavedCopy } from "@/lib/draft";
 import { fmtNum, fmtPrice, fmtRate, isUnlimited, LISTING_COST, plural } from "@/lib/formatters";
-import { ListingInput, ListingOutput } from "@/types/listing";
+import type { ListingInput } from "@/types/listing";
 
 export default function GeneratePage() {
     return <AppPage><NewListing /></AppPage>;
-}
-
-interface Result {
-    input: ListingInput;
-    text: CopyText;
-    checks: ListingOutput["claim_check"];
 }
 
 function NewListing() {
@@ -33,9 +27,11 @@ function NewListing() {
     const [form, setForm] = useState<ListingForm>(() => loadDraft(userId, user!.full_name ?? ""));
     const [featureInput, setFeatureInput] = useState("");
     const [errors, setErrors] = useState<FormErrors>({});
-    const [view, setView] = useState<"form" | "writing" | "result">("form");
+    const [result, setResult] = useState<UnsavedCopy | null>(() => loadUnsavedCopy(userId));
+    // Return to unsaved copy, unless a different address was started on the home page.
+    const [view, setView] = useState<"form" | "writing" | "result">(() =>
+        result && (!form.address.trim() || form.address.trim() === result.input.address) ? "result" : "form");
     const [error, setError] = useState<string | null>(null);
-    const [result, setResult] = useState<Result | null>(null);
     const [savedId, setSavedId] = useState<string | null>(null);
     const [changed, setChanged] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -56,7 +52,14 @@ function NewListing() {
         top.current?.focus({ preventScroll: true });
     }, [view]);
 
+    // `photos` on the copy are the ones restored with it; the panel holds this visit's.
+    const staged = [
+        ...(result?.photos ?? []),
+        ...photos.filter((p) => p.status === "done").map(({ original_url, staged_url, style, room_type }) => ({ original_url, staged_url, style, room_type })),
+    ];
     const unsaved = !!result && (!savedId || changed);
+    const toKeep = unsaved ? JSON.stringify({ ...result, photos: staged }) : "";
+    useEffect(() => saveUnsavedCopy(userId, toKeep ? JSON.parse(toKeep) : null), [userId, toKeep]);
     useEffect(() => {
         if (!unsaved) return;
         const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -113,6 +116,7 @@ function NewListing() {
                     points: out.key_selling_points.join("\n"),
                 },
                 checks: out.claim_check,
+                photos: result?.input.address === input.address ? result.photos : [],
             });
             setSavedId(null);
             setChanged(false);
@@ -123,9 +127,6 @@ function NewListing() {
             setView("form");
         }
     };
-
-    const staged = photos.filter((p) => p.status === "done")
-        .map(({ original_url, staged_url, style, room_type }) => ({ original_url, staged_url, style, room_type }));
 
     const save = async () => {
         if (!result) return;
@@ -153,9 +154,14 @@ function NewListing() {
         }
     };
 
-    const startOver = () => {
+    const clearForm = () => {
         clearDraft(userId);
         setForm(loadDraft(userId, user!.full_name ?? ""));
+        setErrors({});
+    };
+
+    const startOver = () => {
+        clearForm();
         photos.forEach((p) => URL.revokeObjectURL(p.preview));
         setPhotos([]);
         setResult(null);
@@ -219,7 +225,7 @@ function NewListing() {
                 </div>
                 <div className="flex gap-3">
                     {result && <button type="button" className="btn btn-plain" onClick={() => setView("result")}>Back to your copy</button>}
-                    {(form.address || form.price || form.features.length > 0) && <button type="button" className="btn btn-plain" onClick={startOver}>Clear form</button>}
+                    {(form.address || form.price || form.features.length > 0) && <button type="button" className="btn btn-plain" onClick={clearForm}>Clear form</button>}
                 </div>
             </div>
             <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
@@ -261,7 +267,7 @@ function Elapsed() {
         const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
         return () => clearInterval(timer);
     }, []);
-    return <p className="mt-5 text-sm tabular-nums text-soft" aria-hidden="true">{plural(seconds, "second")} so far</p>;
+    return <p className="mt-5 text-sm text-soft" aria-hidden="true">{plural(seconds, "second")} so far</p>;
 }
 
 /** The one market figure the copy may quote, so a rate in the text is no surprise. */

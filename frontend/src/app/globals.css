@@ -23,10 +23,9 @@
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
-  }
+  html { scroll-padding-top: 6rem; }
+  /* Only the landing page has links to its own sections. */
+  html:has(#pieces) { scroll-behavior: smooth; }
   body {
     background: var(--color-ground);
     color: var(--color-ink);
@@ -89,7 +88,7 @@
     background: var(--color-surface);
     color: var(--color-ink);
   }
-  .input::placeholder { color: #6b7f88; }
+  .input::placeholder { color: #5c707a; }
   .input:hover { border-color: var(--color-soft); }
   .input:focus { outline: 3px solid var(--color-teal); outline-offset: -1px; border-color: transparent; }
   .input[aria-invalid="true"] { border-color: var(--color-brick); border-width: 2px; }
@@ -127,6 +126,6 @@
 @keyframes skeleton { to { opacity: 0.5; } }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html:has(#pieces) { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

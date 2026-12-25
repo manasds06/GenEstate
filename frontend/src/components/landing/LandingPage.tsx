@@ -12,7 +12,7 @@ export default function LandingPage() {
             <a href="#main" className="btn btn-main sr-only z-50 focus:not-sr-only focus:fixed focus:left-4 focus:top-3">Skip to content</a>
             <header className="sticky top-0 z-40 bg-sky">
                 <div className={`${WRAP} flex h-18 items-center gap-6`}>
-                    <Link href="/" aria-label="GenEstate home"><Logo /></Link>
+                    <Link href="/" aria-label="GenEstate home" className="flex min-h-11 items-center"><Logo /></Link>
                     <nav aria-label="Main" className="ml-4 hidden gap-6 font-medium md:flex">
                         <a href="#pieces" className="hover:underline">Listing copy</a>
                         <a href="#staging" className="hover:underline">Virtual staging</a>
@@ -63,7 +63,7 @@ export default function LandingPage() {
 
                 <section id="staging" className={`${WRAP} pt-20 sm:pt-28`}>
                     <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[1.7fr_1fr]">
-                        <CompareSlider before="/img/room-empty.webp" after="/img/room-modern.webp" start={42} />
+                        <CompareSlider before="/img/room-empty.webp" after="/img/room-modern.webp" start={42} className="aspect-[1184/864]" />
                         <div className="max-lg:order-first">
                             <h2 className="text-3xl sm:text-4xl">Virtual staging for empty rooms</h2>
                             <p className="mt-4 text-lg text-soft">Upload a photo and choose from ten furniture styles. This bedroom was staged by the app. Drag the handle to compare.</p>

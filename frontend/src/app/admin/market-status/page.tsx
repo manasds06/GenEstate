@@ -51,7 +51,7 @@ function Status() {
                     <h1 className="text-3xl sm:text-4xl">Data sources</h1>
                     <p className="mt-2 text-soft">Market data that listing copy may quote. Sources that are switched off are not shown.</p>
                 </div>
-                <button type="button" className="btn btn-main" onClick={refresh} disabled={refreshing || !status}>{refreshing ? "Refreshing" : "Refresh now"}</button>
+                {status && <button type="button" className="btn btn-main" onClick={refresh} disabled={refreshing}>{refreshing ? "Refreshing" : "Refresh now"}</button>}
             </div>
             {error && <Notice kind="error" className="mb-5">{error}</Notice>}
             {done && <Notice kind="ok" className="mb-5"><span role="status">Refresh finished. {done}</span></Notice>}

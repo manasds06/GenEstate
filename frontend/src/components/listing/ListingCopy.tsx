@@ -6,17 +6,9 @@ import CompareSlider from "@/components/ui/CompareSlider";
 import Notice from "@/components/ui/Notice";
 import { plural } from "@/lib/formatters";
 import { stagingStyleLabel } from "@/lib/constants";
+import type { CopyText } from "@/lib/draft";
 import type { StagingImageRef } from "@/types/api";
 import type { ListingOutput } from "@/types/listing";
-
-export interface CopyText {
-    mls: string;
-    instagram: string;
-    subject: string;
-    email: string;
-    /** One selling point per line */
-    points: string;
-}
 
 type Tab = "mls" | "instagram" | "email" | "points" | "photos";
 
@@ -97,7 +89,7 @@ export default function ListingCopy({ text, photos, checks, onChange }: Props) {
     };
 
     return (
-        <div className="panel !p-0">
+        <div className="panel min-w-0 !p-0">
             <div role="tablist" aria-label="Your copy" onKeyDown={arrow} className="flex overflow-x-auto border-b border-line px-2 sm:px-4">
                 {tabs.map(({ key, label }) => (
                     <button key={key} ref={(el) => { tabRefs.current[key] = el; }} type="button" role="tab" id={`tab-${key}`}

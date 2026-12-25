@@ -84,7 +84,7 @@ function Home() {
                             <span className="mt-1 block text-soft">Add furniture to a photo. {STAGING_COST} credits each.</span>
                         </span>
                     </Link>
-                    <div className="panel">
+                    <div className="panel !p-5">
                         <h2 className="text-lg">{isUnlimited(user) ? "Unlimited credits" : `${plural(user.credits, "credit")} left`}</h2>
                         {!isUnlimited(user) && (
                             <p className="mt-1 text-soft">

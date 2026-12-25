@@ -17,10 +17,10 @@ export default function ListingCard({ id, address, price, style, created_at, det
     const place = address.split(",").slice(1).join(",").trim();
     return (
         <li className="group relative flex flex-col overflow-hidden rounded-2xl bg-surface has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-teal">
-            <FrontDoor style={style} address={address} className="h-40 w-full transition-transform duration-300 group-hover:scale-[1.03]" />
-            <div className="relative flex flex-1 flex-col bg-surface p-5">
+            <div className="overflow-hidden"><FrontDoor style={style} address={address} className="aspect-[16/9] w-full transition-transform duration-300 group-hover:scale-[1.03]" /></div>
+            <div className="flex flex-1 flex-col p-5">
                 <h3 className="text-lg">
-                    <Link href={`/listings/${id}`} className="outline-none after:absolute after:inset-0 after:-top-40 group-hover:underline">{shortAddress(address)}</Link>
+                    <Link href={`/listings/${id}`} className="outline-none after:absolute after:inset-0 group-hover:underline">{shortAddress(address)}</Link>
                 </h3>
                 {place && <p className="truncate text-soft">{place}</p>}
                 <p className="mt-3 text-lg font-bold">{fmtPrice(price)}</p>

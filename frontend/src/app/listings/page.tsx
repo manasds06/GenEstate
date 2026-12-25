@@ -65,7 +65,7 @@ function Listings() {
                 <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Loading your listings</span>{[0, 1, 2].map((i) => <div key={i} className="skeleton h-80 !rounded-2xl" />)}</div>
             ) : !listings.length ? (
                 <div className="mx-auto max-w-lg overflow-hidden rounded-3xl bg-surface text-center">
-                    <FrontDoor style="family" className="h-52 w-full" />
+                    <FrontDoor style="family" className="aspect-[16/9] w-full" />
                     <div className="p-8">
                         <h2 className="text-2xl">No saved listings yet</h2>
                         <p className="mt-2 text-soft">Write a listing and save it. You can copy the text again whenever you need it.</p>

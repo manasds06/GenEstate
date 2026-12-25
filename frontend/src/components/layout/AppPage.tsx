@@ -40,7 +40,7 @@ export default function AppPage({ children }: { children: ReactNode }) {
             <a href="#main" className="btn btn-main sr-only z-50 focus:not-sr-only focus:fixed focus:left-4 focus:top-3">Skip to content</a>
             <header className="sticky top-0 z-40 border-b border-line bg-surface">
                 <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
-                    <Link href="/" aria-label="GenEstate home"><Logo /></Link>
+                    <Link href="/" aria-label="GenEstate home" className="flex min-h-11 items-center"><Logo /></Link>
                     <nav aria-label="Main" className="hidden h-full md:flex md:gap-1">
                         {LINKS.map(({ href, label }) => (
                             <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}
