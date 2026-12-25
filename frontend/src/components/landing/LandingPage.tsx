@@ -27,7 +27,7 @@ export default function LandingPage() {
                 <img src="/img/house-concrete.webp" alt="" fetchPriority="high" className="absolute inset-0 -z-20 size-full object-cover object-[78%_100%]" />
                 <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(0_0_0/.5),rgb(0_0_0/.22)_45%,rgb(0_0_0/.8))]" />
                 <div className={`${WRAP} flex flex-1 flex-col justify-between gap-12 pb-10 pt-28 sm:pb-14 sm:pt-36`}>
-                    <h1 className="max-w-[9.4em] text-[clamp(2.5rem,6.6vw,6.75rem)]">Listing copy, checked against your facts</h1>
+                    <h1 className="max-w-[8.5em] text-[clamp(3rem,8vw,8.25rem)]">Listing copy, checked against your facts</h1>
                     <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                         <p className="max-w-[34rem] text-lg font-medium sm:text-xl">For Ontario real estate agents. Enter a property once and get an MLS description, an Instagram caption and a buyer email.</p>
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -40,7 +40,7 @@ export default function LandingPage() {
 
             <section id="check" className={`${WRAP} py-20 sm:py-28`}>
                 <div className="mb-12 grid items-end gap-x-12 gap-y-5 lg:grid-cols-[1.6fr_1fr]">
-                    <h2 className="display text-[clamp(2.1rem,4.4vw,4.25rem)]">Trace each claim to a fact</h2>
+                    <h2 className="display text-[clamp(2.5rem,5.2vw,5rem)]">Trace each claim to a fact</h2>
                     <p className="text-lg text-soft">Choose a fact to see where the copy used it. Claims that don&apos;t match what you entered are flagged for you to check.</p>
                 </div>
                 <FactTrace />
@@ -49,7 +49,7 @@ export default function LandingPage() {
             <section id="staging" className="on-dark bg-ink text-white">
                 <div className={`${WRAP} grid items-end gap-x-12 gap-y-10 py-20 sm:py-28 lg:grid-cols-[1fr_1.7fr]`}>
                     <div className="lg:self-stretch lg:flex lg:flex-col lg:justify-between">
-                        <h2 className="display text-[clamp(2.1rem,3.8vw,3.75rem)]">Furnish an empty room</h2>
+                        <h2 className="display text-[clamp(2.5rem,4.6vw,4.5rem)]">Furnish an empty room</h2>
                         <div className="mt-6 space-y-4 text-lg text-white/80">
                             <p>Upload a photo and choose from ten furniture styles. The app staged this bedroom. Drag the handle to compare.</p>
                             <p>AI can shift a window or a wall, so you always see your original beside the new photo.</p>
@@ -69,7 +69,7 @@ export default function LandingPage() {
                         ["Ontario wording check", "Risky advertising wording pointed out, with a link to the RECO rule."],
                     ].map(([name, text]) => (
                         <div key={name} className="grid items-baseline gap-x-12 gap-y-2 border-t-2 border-ink py-7 lg:grid-cols-[1.6fr_1fr]">
-                            <dt className="display text-[clamp(1.75rem,3.2vw,3rem)]">{name}</dt>
+                            <dt className="display text-[clamp(2rem,3.6vw,3.4rem)]">{name}</dt>
                             <dd className="text-lg text-soft">{text}</dd>
                         </div>
                     ))}
@@ -80,7 +80,7 @@ export default function LandingPage() {
                 <img src="/img/house-lawn.webp" alt="" loading="lazy" className="absolute inset-0 -z-20 size-full object-cover object-[60%_100%]" />
                 <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(0_0_0/.45),rgb(0_0_0/.1)_50%,rgb(0_0_0/.75))]" />
                 <div className={`${WRAP} pt-16 sm:pt-24`}>
-                    <h2 className="display max-w-[8.5em] text-[clamp(2.5rem,6vw,6rem)]">Start with 50 free credits</h2>
+                    <h2 className="display max-w-[8.5em] text-[clamp(3rem,7vw,7rem)]">Start with 50 free credits</h2>
                 </div>
                 <div className={`${WRAP} flex flex-col gap-6 pb-12 pt-40 sm:pb-16 lg:flex-row lg:items-end lg:justify-between`}>
                     <p className="max-w-[40rem] text-lg font-medium">A listing costs 1 credit and a staged photo costs 5. If something fails, you aren&apos;t charged. Paid plans are not available yet. The check can miss things, so read your copy before you publish it.</p>

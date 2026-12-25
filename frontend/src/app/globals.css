@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* GenEstate: black, white and one cobalt. Square corners, formal script for
-   headlines and house numbers, Lora for text. */
+/* GenEstate: black, white and one cobalt. Square corners, Libre Caslon Display
+   for headlines and house numbers, Lora for text. */
 @theme inline {
   --color-ink: #0a0a0a;
   --color-soft: #565a60;
@@ -16,12 +16,11 @@
   --color-brick-soft: #ffe9e6;
 
   --font-sans: var(--font-lora);
-  --font-script: var(--font-petit);
-  /* Script ascenders and descenders need more room than the default heading sizes give. */
-  --text-3xl--line-height: 1.25;
-  --text-4xl--line-height: 1.2;
-  --text-5xl--line-height: 1.2;
-  --text-6xl--line-height: 1.16;
+  --font-display: var(--font-caslon);
+  --text-3xl--line-height: 1.15;
+  --text-4xl--line-height: 1.1;
+  --text-5xl--line-height: 1.08;
+  --text-6xl--line-height: 1.05;
 }
 
 @layer base {
@@ -36,12 +35,13 @@
     line-height: 1.5;
   }
   h1, h2, h3 { text-wrap: balance; }
-  /* The script is for large headings only; Lora carries everything smaller. */
+  /* Caslon Display is cut for large sizes only; Lora carries everything smaller. */
   h1, .display {
-    font-family: var(--font-script);
+    font-family: var(--font-display);
     font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.16;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.015em;
+    line-height: 1.05;
   }
   h2:not(.display) { font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
   h3 { font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
