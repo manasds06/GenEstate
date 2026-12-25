@@ -174,8 +174,10 @@ async def judge_all(props, gens, out: Path, model: str, conc: int, channels=CHAN
             return row
 
     rows = await asyncio.gather(*(one(g, ch) for g in gens for ch in channels))
-    # Rewrite in a stable order once everything is in.
-    out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    # Rewrite in a stable order once everything is in. Rows judged earlier for
+    # outputs that are not in this batch stay.
+    kept = {**done, **{(r["id"], r["channel"]): r for r in rows}}
+    out.write_text("".join(json.dumps(r) + "\n" for r in kept.values()))
     return rows
 
 

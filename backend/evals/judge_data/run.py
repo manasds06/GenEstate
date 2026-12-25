@@ -4,6 +4,7 @@ go and carry on where they stopped, so a used-up daily quota costs nothing.
 
     python -m evals.judge_data.run generate --split test
     python -m evals.judge_data.run judge --split test --listings 15   # 3 Pro calls each
+    python -m evals.judge_data.run daily                              # 35 listings, 105 calls
     python -m evals.judge_data.run status
 """
 
@@ -47,7 +48,8 @@ async def generate(split: str, concurrency: int) -> None:
     await generate_all(props, HERE / f"copy-{split}.jsonl", concurrency)
 
 
-async def judge(split: str, listings: int, concurrency: int) -> None:
+async def judge(split: str, listings: int, concurrency: int) -> int | None:
+    """Judge up to this many listings. Returns how many, or None when the quota ran out."""
     out = HERE / f"judged-{split}.jsonl"
     done = {(r["id"], r["channel"]) for r in load(out)}
     copy = sorted(load(HERE / f"copy-{split}.jsonl"), key=lambda r: r["id"])
@@ -59,6 +61,19 @@ async def judge(split: str, listings: int, concurrency: int) -> None:
         if e.code != 429:
             raise
         print("Daily Pro quota is used up. Run the same command tomorrow.")
+        return None
+    return len(todo)
+
+
+async def daily(listings: int, concurrency: int) -> None:
+    """One day's share: the test set first, then validation, then train."""
+    for split in ("test", "val", "train"):
+        if listings <= 0:
+            return
+        judged = await judge(split, listings, concurrency)
+        if judged is None:
+            return
+        listings -= judged
 
 
 def status() -> None:
@@ -70,12 +85,15 @@ def status() -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
-    ap.add_argument("step", choices=("generate", "judge", "status"))
+    ap.add_argument("step", choices=("generate", "judge", "daily", "status"))
     ap.add_argument("--split", choices=SPLITS, default="test")
-    ap.add_argument("--listings", type=int, default=15)
+    ap.add_argument("--listings", type=int, default=35)
     ap.add_argument("--concurrency", type=int, default=5)
     a = ap.parse_args()
     if a.step == "status":
+        status()
+    elif a.step == "daily":
+        asyncio.run(daily(a.listings, a.concurrency))
         status()
     else:
         asyncio.run(generate(a.split, a.concurrency) if a.step == "generate" else judge(a.split, a.listings, a.concurrency))
