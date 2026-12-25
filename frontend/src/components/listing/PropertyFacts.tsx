@@ -1,22 +1,20 @@
-import FrontDoor from "@/components/ui/FrontDoor";
+import HouseNumber from "@/components/ui/HouseNumber";
 import { shortAddress } from "@/lib/address";
 import { fmtNum, fmtPrice, plural } from "@/lib/formatters";
 
-/** The door and the facts the copy was written from. */
+/** The number plate and the facts the copy was written from. */
 export default function PropertyFacts({ home }: {
-    home: { address: string; price: number; bedrooms: number; bathrooms: number; sqft: number; style?: string | null; features?: string[] | null };
+    home: { address: string; price: number; bedrooms: number; bathrooms: number; sqft: number; features?: string[] | null };
 }) {
     const place = home.address.split(",").slice(1).join(",").trim();
     return (
-        <aside className="overflow-hidden rounded-2xl bg-surface">
-            <FrontDoor style={home.style} address={home.address} className="h-48 w-full" />
-            <div className="p-5 sm:p-6">
-                <h2 className="text-xl">{shortAddress(home.address)}</h2>
-                {place && <p className="text-soft">{place}</p>}
-                <p className="mt-3 text-2xl font-bold tracking-tight">{fmtPrice(home.price)}</p>
-                <p className="mt-1">{plural(home.bedrooms, "bed")}, {plural(home.bathrooms, "bath")}, {fmtNum(home.sqft)} sq ft</p>
-                {!!home.features?.length && <ul className="mt-4 list-disc space-y-1 border-t border-line pt-4 pl-5 marker:text-teal">{home.features.map((f) => <li key={f}>{f}</li>)}</ul>}
-            </div>
+        <aside className="bg-ink p-6 text-white">
+            <HouseNumber address={home.address} className="aspect-[2/1]" />
+            <h2 className="mt-7 text-xl">{shortAddress(home.address)}</h2>
+            {place && <p className="text-white/75">{place}</p>}
+            <p className="mt-5 text-3xl font-bold tracking-tight">{fmtPrice(home.price)}</p>
+            <p className="mt-1">{plural(home.bedrooms, "bed")}, {plural(home.bathrooms, "bath")}, {fmtNum(home.sqft)} sq ft</p>
+            {!!home.features?.length && <ul className="mt-5 divide-y divide-white/25 border-t border-white/25">{home.features.map((f) => <li key={f} className="py-2">{f}</li>)}</ul>}
         </aside>
     );
 }

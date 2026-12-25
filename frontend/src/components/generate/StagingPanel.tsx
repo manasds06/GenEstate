@@ -2,6 +2,7 @@
 
 import { Dispatch, SetStateAction } from "react";
 import { LoaderCircle, X } from "lucide-react";
+import Section from "@/components/ui/Section";
 import PhotoDrop, { photoProblem } from "@/components/ui/PhotoDrop";
 import { ApiError, generateStaging } from "@/lib/api";
 import { STAGING_STYLES } from "@/lib/constants";
@@ -73,9 +74,7 @@ export default function StagingPanel({ photos, setPhotos, style, setStyle, refre
     };
 
     return (
-        <section className="panel" aria-labelledby="s-photos">
-            <h2 id="s-photos" className="text-2xl">Empty room photos <span className="font-normal text-soft">(optional)</span></h2>
-            <p className="mb-5 mt-1.5 max-w-prose text-soft">Add virtual furniture and save the photos with this listing. {STAGING_COST} credits per photo, charged only when it works.</p>
+        <Section id="s-photos" title="Empty room photos" intro={<>Optional. Add virtual furniture and save the photos with this listing. {STAGING_COST} credits per photo, charged only when it works.</>}>
             <PhotoDrop multiple compact onFiles={addFiles} />
 
             {photos.length > 0 && (
@@ -83,12 +82,12 @@ export default function StagingPanel({ photos, setPhotos, style, setStyle, refre
                     <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
                         {photos.map((photo, i) => (
                             <li key={photo.id}>
-                                <div className="relative overflow-hidden rounded-xl bg-line">
+                                <div className="relative overflow-hidden bg-line">
                                     <img src={photo.staged_url || photo.preview} alt={`Room photo ${i + 1}`} className={`aspect-[4/3] w-full object-cover ${photo.status === "staging" ? "opacity-40" : ""}`} />
-                                    {photo.status === "staging" && <LoaderCircle className="absolute inset-0 m-auto size-9 animate-spin text-teal" aria-hidden="true" />}
+                                    {photo.status === "staging" && <LoaderCircle className="absolute inset-0 m-auto size-9 animate-spin text-accent" aria-hidden="true" />}
                                     {photo.status !== "staging" && (
                                         <button type="button" onClick={() => remove(photo)} aria-label={`Remove room photo ${i + 1}`}
-                                            className="absolute right-1.5 top-1.5 grid size-10 place-items-center rounded-full bg-white hover:bg-door"><X className="size-5" aria-hidden="true" /></button>
+                                            className="absolute right-1.5 top-1.5 grid size-10 place-items-center bg-white text-ink hover:bg-ink hover:text-white"><X className="size-5" aria-hidden="true" /></button>
                                     )}
                                 </div>
                                 <p role="status" className={`mt-1.5 text-sm ${photo.error ? "font-medium text-brick" : "text-soft"}`}>
@@ -111,6 +110,6 @@ export default function StagingPanel({ photos, setPhotos, style, setStyle, refre
                     )}
                 </>
             )}
-        </section>
+        </Section>
     );
 }

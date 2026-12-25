@@ -78,7 +78,7 @@ function Staging() {
 
     return (
         <>
-            <h1 className="text-3xl sm:text-4xl">Stage an empty room</h1>
+            <h1 className="text-4xl sm:text-6xl">Stage an empty room</h1>
             <p className="mb-8 mt-2 max-w-prose text-soft">Upload a photo of an empty room and pick a style. The app works out which room it is and adds furniture.</p>
             {error && <Notice kind="error" className="mb-5">{error}</Notice>}
 
@@ -86,11 +86,11 @@ function Staging() {
                 <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
                     <div>
                         {staged ? <CompareSlider key={staged} before={photo.url} after={staged} /> : (
-                            <div className="relative overflow-hidden rounded-2xl bg-line">
+                            <div className="relative overflow-hidden bg-line">
                                 <img src={photo.url} alt="Your room" className={`aspect-[4/3] w-full object-cover transition-opacity ${busy ? "opacity-40" : ""}`} />
                                 {busy && (
                                     <div role="status" className="absolute inset-0 grid place-content-center justify-items-center gap-3 p-6 text-center">
-                                        <LoaderCircle className="size-12 animate-spin text-teal" aria-hidden="true" />
+                                        <LoaderCircle className="size-12 animate-spin text-accent" aria-hidden="true" />
                                         <span className="text-xl font-bold tracking-tight">Adding {stagingStyleLabel(style).toLowerCase()} furniture</span>
                                         <span>This usually takes 15 to 30 seconds.</span>
                                     </div>
@@ -104,7 +104,7 @@ function Staging() {
                         )}
                     </div>
 
-                    <div className="panel">
+                    <div className="border-2 border-ink p-5 sm:p-6">
                         {staged ? (
                             <>
                                 <h2 className="text-xl">{result.detected_room_type || "Room"}, {stagingStyleLabel(result.style).toLowerCase()}</h2>
@@ -123,7 +123,7 @@ function Staging() {
                                             <label key={s.value} className="choice px-3 py-2.5">
                                                 <input type="radio" name="staging-style" className="sr-only" checked={style === s.value} onChange={() => setStyle(s.value)} />
                                                 <span className="block font-semibold">{s.label}</span>
-                                                <span className="block text-sm leading-snug text-soft">{s.desc}</span>
+                                                <small>{s.desc}</small>
                                             </label>
                                         ))}
                                     </div>

@@ -30,29 +30,29 @@ const COPY: (string | { fact: string; text: string } | { flag: string })[] = [
 export default function FactTrace() {
     const [active, setActive] = useState("windows");
     return (
-        <div className="grid overflow-hidden rounded-3xl bg-surface md:grid-cols-[17rem_1fr]">
-            <div className="bg-teal p-5 text-white sm:p-6">
-                <p className="mb-3 text-lg font-bold tracking-tight">What the agent entered</p>
-                <div className="grid grid-cols-2 gap-1.5 md:grid-cols-1">
+        <div className="grid border-2 border-ink lg:grid-cols-[22rem_1fr]">
+            <div className="on-dark bg-ink text-white">
+                <h3 className="px-5 pb-3 pt-5 text-lg sm:px-6">What the agent entered</h3>
+                <div className="grid grid-cols-2 lg:grid-cols-1">
                     {FACTS.map(({ id, label, value }) => (
                         <button key={id} type="button" aria-pressed={active === id} onClick={() => setActive(id)} onMouseEnter={() => setActive(id)} onFocus={() => setActive(id)}
-                            className={`min-h-12 rounded-lg px-3 py-1.5 text-left leading-tight outline-door transition-colors ${active === id ? "bg-door text-ink" : "bg-white/10 hover:bg-white/20"} ${["price", "windows", "parking"].includes(id) ? "col-span-2 md:col-span-1" : ""}`}>
-                            <span className={`block text-sm ${active === id ? "" : "text-white/80"}`}>{label}</span>
-                            <span className="font-semibold">{value}</span>
+                            className={`flex min-h-14 flex-col justify-center gap-x-4 border-t border-white/25 px-5 py-2 text-left leading-tight -outline-offset-4 transition-colors sm:px-6 lg:flex-row lg:items-center lg:justify-between ${active === id ? "bg-accent" : "hover:bg-white/10"} ${["price", "windows", "parking"].includes(id) ? "col-span-2 lg:col-span-1" : ""}`}>
+                            <span className={`text-base ${active === id ? "" : "text-white/70"}`}>{label}</span>
+                            <span className="text-lg font-bold lg:text-right">{value}</span>
                         </button>
                     ))}
                 </div>
             </div>
-            <div className="flex flex-col p-5 sm:p-8">
-                <p className="mb-3 text-lg font-bold tracking-tight">What the app wrote</p>
-                <p className="whitespace-pre-line text-lg leading-relaxed lg:text-[1.1875rem] lg:leading-relaxed">
+            <div className="flex flex-col p-5 sm:p-10">
+                <h3 className="mb-4 text-lg">What the app wrote</h3>
+                <p className="mb-8 whitespace-pre-line text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
                     {COPY.map((part, i) => {
                         if (typeof part === "string") return <Fragment key={i}>{part}</Fragment>;
-                        if ("flag" in part) return <span key={i} className="bg-brick-soft underline decoration-brick decoration-wavy decoration-2 underline-offset-4">{part.flag}</span>;
-                        return <span key={i} className={`rounded transition-colors [box-decoration-break:clone] ${active === part.fact ? "bg-door px-1 font-semibold" : "underline decoration-teal/40 decoration-2 underline-offset-4"}`}>{part.text}</span>;
+                        if ("flag" in part) return <mark key={i}>{part.flag}</mark>;
+                        return <span key={i} className={`transition-colors [box-decoration-break:clone] ${active === part.fact ? "bg-accent px-1 py-0.5 text-white" : "underline decoration-accent decoration-2 underline-offset-4"}`}>{part.text}</span>;
                     })}
                 </p>
-                <p className="mt-6 rounded-xl bg-brick-soft px-4 py-3 md:mt-auto"><strong>Flagged:</strong> nobody entered a view. The app marks it so you can cut it or confirm it.</p>
+                <p className="mt-auto border-t-2 border-brick pt-4"><strong className="text-brick">Flagged.</strong> Nobody entered a view. The app marks it so you can cut it or confirm it.</p>
             </div>
         </div>
     );

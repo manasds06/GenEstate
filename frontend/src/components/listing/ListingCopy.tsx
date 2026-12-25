@@ -89,15 +89,15 @@ export default function ListingCopy({ text, photos, checks, onChange }: Props) {
     };
 
     return (
-        <div className="panel min-w-0 !p-0">
-            <div role="tablist" aria-label="Your copy" onKeyDown={arrow} className="flex overflow-x-auto border-b border-line px-2 sm:px-4">
+        <div className="min-w-0 border-2 border-ink">
+            <div role="tablist" aria-label="Your copy" onKeyDown={arrow} className="flex overflow-x-auto border-b-2 border-ink px-2 sm:px-4">
                 {tabs.map(({ key, label }) => (
                     <button key={key} ref={(el) => { tabRefs.current[key] = el; }} type="button" role="tab" id={`tab-${key}`}
                         aria-selected={tab === key} aria-controls="copy-panel" tabIndex={tab === key ? 0 : -1} onClick={() => pick(key)}
-                        className="relative flex min-h-14 shrink-0 items-center gap-2 px-3 font-semibold text-soft outline-offset-[-4px] hover:text-ink aria-selected:text-ink aria-selected:after:absolute aria-selected:after:inset-x-3 aria-selected:after:bottom-0 aria-selected:after:h-1 aria-selected:after:rounded-t aria-selected:after:bg-door">
+                        className="relative flex min-h-14 shrink-0 items-center gap-2 px-3 font-semibold text-soft outline-offset-[-4px] hover:text-ink aria-selected:text-ink aria-selected:after:absolute aria-selected:after:inset-x-3 aria-selected:after:bottom-0 aria-selected:after:h-1.5 aria-selected:after:bg-accent">
                         {label}
                         {openFlags(key) > 0 && (
-                            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-door-soft px-1.5 text-sm text-[#6b4700]">
+                            <span className="grid h-6 min-w-6 place-items-center bg-brick px-1.5 text-sm font-bold text-white">
                                 {openFlags(key)}<span className="sr-only"> to check</span>
                             </span>
                         )}
@@ -134,7 +134,7 @@ export default function ListingCopy({ text, photos, checks, onChange }: Props) {
                             <div className="max-w-[68ch] text-[1.0625rem] leading-relaxed">
                                 {tab === "email" && <p className="mb-4 border-b border-line pb-4"><span className="text-soft">Subject: </span><strong>{highlight(text.subject, flags)}</strong></p>}
                                 {tab === "points"
-                                    ? <ul className="list-disc space-y-2 pl-5 marker:text-teal">{points.map((p, i) => <li key={i}>{p}</li>)}</ul>
+                                    ? <ul className="list-disc space-y-2 pl-5 marker:text-ink">{points.map((p, i) => <li key={i}>{p}</li>)}</ul>
                                     : <div className="whitespace-pre-wrap">{highlight({ mls: text.mls, instagram: text.instagram, email: text.email }[tab], flags)}</div>}
                             </div>
                         )}
