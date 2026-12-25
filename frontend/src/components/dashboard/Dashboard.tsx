@@ -42,7 +42,7 @@ function Home() {
             <section className="on-dark relative isolate -mx-4 -mt-10 overflow-hidden bg-ink px-4 py-14 text-white sm:-mx-8 sm:-mt-14 sm:px-8 sm:py-24 xl:mx-[calc(50%-50vw)] xl:px-[calc(50vw-50%)]">
                 <img src="/img/house-concrete.webp" alt="" className="absolute inset-0 -z-20 size-full object-cover object-[50%_75%]" />
                 <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(0_0_0/.88),rgb(0_0_0/.55)_60%,rgb(0_0_0/.15))]" />
-                <h1 className="max-w-[12ch] text-5xl sm:text-7xl">What are you listing?</h1>
+                <h1 className="text-4xl sm:text-6xl">What are you listing?</h1>
                 <form onSubmit={start} className="mt-10 max-w-3xl">
                     <label htmlFor="start-address" className="mb-2 block text-lg font-semibold">Property address</label>
                     <div className="flex flex-col gap-3 sm:flex-row sm:gap-0">
@@ -55,7 +55,7 @@ function Home() {
             <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_20rem]">
                 <section aria-labelledby="recent">
                     <div className="mb-5 flex items-baseline justify-between gap-4">
-                        <h2 id="recent" className="text-3xl">Recent listings</h2>
+                        <h2 id="recent" className="display text-3xl">Recent listings</h2>
                         {(stats?.total_listings ?? 0) > recent.length && <Link href="/listings" className="link">See all {stats?.total_listings}</Link>}
                     </div>
                     {error ? (

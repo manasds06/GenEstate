@@ -33,7 +33,7 @@ function Listing({ id }: { id: string }) {
                 <div role="status" className="mt-2"><span className="sr-only">Loading the listing</span><div className="skeleton h-11 w-72 max-w-full" /><div className="skeleton mt-8 h-96 !" /></div>
             ) : (
                 <>
-                    <h1 className="text-4xl sm:text-6xl">{shortAddress(listing.address)}</h1>
+                    <h1 className="text-4xl sm:text-5xl">{shortAddress(listing.address)}</h1>
                     <p className="mb-6 mt-2 text-soft">Saved {fmtDate(listing.created_at)}</p>
                     <div className="grid items-start gap-8 lg:grid-cols-[1fr_21rem]">
                         <ListingCopy photos={listing.staging_images ?? []} text={{

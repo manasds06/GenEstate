@@ -54,7 +54,7 @@ function Listings() {
     return (
         <>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-                <h1 className="text-4xl sm:text-6xl">Saved listings</h1>
+                <h1 className="text-4xl sm:text-5xl">Saved listings</h1>
                 {!!listings?.length && <Link href="/generate" className="btn btn-main">New listing</Link>}
             </div>
             <span role="status" className="sr-only">{note}</span>
@@ -64,7 +64,7 @@ function Listings() {
                 <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Loading your listings</span>{[0, 1, 2].map((i) => <div key={i} className="skeleton h-80 !" />)}</div>
             ) : !listings.length ? (
                 <div className="on-dark bg-ink p-8 text-white sm:p-14">
-                    <h2 className="text-3xl sm:text-4xl">No saved listings yet</h2>
+                    <h2 className="display text-3xl sm:text-4xl">No saved listings yet</h2>
                     <p className="mt-4 max-w-prose text-lg text-white/80">Write a listing and save it. You can copy the text again whenever you need it.</p>
                     <Link href="/generate" className="btn btn-white btn-lg mt-10">Write your first listing</Link>
                 </div>

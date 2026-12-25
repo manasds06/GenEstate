@@ -6,7 +6,7 @@ export default function HouseNumber({ address, className = "" }: { address: stri
     const text = number || address.trim().charAt(0).toUpperCase();
     return (
         <div aria-hidden="true" className={`@container flex items-end overflow-hidden ${className}`}>
-            <span className="display !leading-[0.74] !tracking-[-0.03em]" style={{ fontSize: `${Math.min(56, 130 / Math.max(text.length, 1))}cqw` }}>{text}</span>
+            <span className="display !leading-[0.9] whitespace-nowrap" style={{ fontSize: `${Math.min(50, 125 / Math.max(text.length, 1))}cqw` }}>{text}</span>
         </div>
     );
 }

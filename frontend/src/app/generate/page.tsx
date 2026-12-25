@@ -176,7 +176,7 @@ function NewListing() {
             <div className="on-dark flex min-h-[70svh] flex-col justify-between bg-ink p-6 text-white sm:p-12" role="status">
                 <HouseNumber address={form.address} className="aspect-[2/1] w-full max-w-xl" />
                 <div className="mt-12">
-                    <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-6xl">Writing your listing</h1>
+                    <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-5xl">Writing your listing</h1>
                     <div className="mt-8 h-1.5 overflow-hidden bg-white/25" aria-hidden="true"><div className="running h-full w-1/3 bg-white" /></div>
                     <p className="mt-6 max-w-prose text-lg text-white/80">We write three pieces, then check each claim against the details you entered. This usually takes under a minute. Keep this page open.</p>
                     <Elapsed />
@@ -191,7 +191,7 @@ function NewListing() {
                 <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <button type="button" onClick={() => { setError(null); setView("form"); }} className="link inline-flex min-h-11 items-center gap-1.5"><ArrowLeft className="size-4" aria-hidden="true" />Change details</button>
-                        <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-6xl">{shortAddress(result.input.address)}</h1>
+                        <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-5xl">{shortAddress(result.input.address)}</h1>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         {savedId && !changed ? (
@@ -221,7 +221,7 @@ function NewListing() {
         <form noValidate onSubmit={(e) => { e.preventDefault(); write(); }}>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-6xl">New listing</h1>
+                    <h1 ref={top} tabIndex={-1} className="text-4xl outline-none sm:text-5xl">New listing</h1>
                     <p className="mt-2 text-soft">Fill this in once and get all three pieces.</p>
                 </div>
                 <div className="flex gap-3">

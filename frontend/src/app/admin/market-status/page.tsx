@@ -48,7 +48,7 @@ function Status() {
         <div className="mx-auto max-w-3xl">
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-4xl sm:text-6xl">Data sources</h1>
+                    <h1 className="text-4xl sm:text-5xl">Data sources</h1>
                     <p className="mt-2 text-soft">Market data that listing copy may quote. Sources that are switched off are not shown.</p>
                 </div>
                 {status && <button type="button" className="btn btn-main" onClick={refresh} disabled={refreshing}>{refreshing ? "Refreshing" : "Refresh now"}</button>}

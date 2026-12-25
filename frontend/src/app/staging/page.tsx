@@ -78,7 +78,7 @@ function Staging() {
 
     return (
         <>
-            <h1 className="text-4xl sm:text-6xl">Stage an empty room</h1>
+            <h1 className="text-4xl sm:text-5xl">Stage an empty room</h1>
             <p className="mb-8 mt-2 max-w-prose text-soft">Upload a photo of an empty room and pick a style. The app works out which room it is and adds furniture.</p>
             {error && <Notice kind="error" className="mb-5">{error}</Notice>}
 

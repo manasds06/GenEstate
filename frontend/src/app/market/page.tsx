@@ -36,13 +36,13 @@ function Market() {
 
     return (
         <>
-            <h1 className="text-4xl sm:text-6xl">Market data</h1>
+            <h1 className="text-4xl sm:text-5xl">Market data</h1>
             <p className="mb-8 mt-2 max-w-prose text-soft">Your listing copy may quote one of these figures.</p>
             {error && <Notice kind="error" className="mb-5">{error}</Notice>}
 
             <section className="border-t-2 border-ink pt-7" aria-labelledby="rates">
                 <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                    <h2 id="rates" className="text-3xl">Mortgage and policy rates</h2>
+                    <h2 id="rates" className="display text-3xl">Mortgage and policy rates</h2>
                     {rates && <p className="text-soft">Bank of Canada, {fmtDay(rates.as_of)}</p>}
                 </div>
                 {rates ? (
@@ -58,7 +58,7 @@ function Market() {
 
             {national && (
                 <section className="mt-12 border-t-2 border-ink pt-7" aria-labelledby="national">
-                    <h2 id="national" className="mb-5 text-3xl">Canada, from CREA</h2>
+                    <h2 id="national" className="display mb-5 text-3xl">Canada, from CREA</h2>
                     <Facts rows={[
                         ["Average price", fmtPrice(national.avg_price), national.avg_price],
                         ["Average price, past year", fmtPct(national.avg_price_yoy_pct), national.avg_price_yoy_pct],
@@ -74,7 +74,7 @@ function Market() {
             {data && (data.available_areas.length ? (
                 <section className="mt-12 border-t-2 border-ink pt-7" aria-labelledby="area">
                     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-                        <h2 id="area" className="text-3xl">{area || "Your area"}, from TRREB</h2>
+                        <h2 id="area" className="display text-3xl">{area || "Your area"}, from TRREB</h2>
                         <select aria-label="Area" className="input !w-auto" value={area} onChange={(e) => setArea(e.target.value)}>
                             {data.available_areas.map((a) => <option key={a}>{a}</option>)}
                         </select>
@@ -98,7 +98,7 @@ function Market() {
                 </section>
             ) : (
                 <section className="mt-16 border-t-2 border-ink pt-7" aria-labelledby="reports">
-                    <h2 id="reports" className="text-3xl">Sales figures for your area</h2>
+                    <h2 id="reports" className="display text-3xl">Sales figures for your area</h2>
                     <p className="mb-5 mt-2 max-w-prose text-soft">The real estate boards publish these. They need permission to be shown here, so read them at the source.</p>
                     <div className="grid gap-5 sm:grid-cols-2">
                         {[

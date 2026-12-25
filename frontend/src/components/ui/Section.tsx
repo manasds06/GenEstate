@@ -5,7 +5,7 @@ export default function Section({ id, title, intro, children }: { id: string; ti
     return (
         <section aria-labelledby={id} className="grid gap-x-10 gap-y-6 border-t-2 border-ink py-8 xl:grid-cols-[15rem_minmax(0,1fr)]">
             <div>
-                <h2 id={id} className="text-2xl">{title}</h2>
+                <h2 id={id} className="display text-[1.75rem]">{title}</h2>
                 {intro && <p className="mt-2 max-w-prose text-base text-soft">{intro}</p>}
             </div>
             <div className="min-w-0">{children}</div>
