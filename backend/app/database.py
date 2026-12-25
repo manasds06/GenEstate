@@ -34,7 +34,7 @@ settings = get_settings()
 
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=settings.DEBUG,
+    echo=settings.SQL_ECHO,
     pool_size=5,
     max_overflow=10,
     pool_pre_ping=True,  # verify connections before use
@@ -53,11 +53,13 @@ async_session_factory = async_sessionmaker(
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """
     FastAPI dependency that yields an async database session.
-    
-    Usage in routes:
-        @router.get("/items")
-        async def get_items(db: AsyncSession = Depends(get_db)):
-            ...
+
+    Commits when the route returns and rolls back when it raises, which is
+    also what refunds credits for a failed generation. Always use it with
+    scope="function": otherwise FastAPI commits after sending the response,
+    and the client can read stale data or be told a failed save succeeded.
+
+        async def get_items(db: AsyncSession = Depends(get_db, scope="function")):
     """
     async with async_session_factory() as session:
         try:

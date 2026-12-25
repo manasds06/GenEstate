@@ -16,11 +16,13 @@ and organized by path prefix:
   - reports/{user_id}/      → Generated CMA reports
 """
 
+import asyncio
 import logging
+import re
 from uuid import uuid4
 
 from supabase import create_client, Client
-from fastapi import UploadFile, HTTPException, status
+from fastapi import HTTPException, status
 
 from app.config import get_settings
 
@@ -56,77 +58,6 @@ def _get_supabase() -> Client:
 # FILE UPLOAD
 # =============================================================================
 
-async def upload_file(
-    file: UploadFile,
-    destination_path: str,
-) -> str:
-    """
-    Upload a file to Supabase Storage and return the public URL.
-
-    Args:
-        file:             FastAPI UploadFile from a form submission.
-        destination_path: Path within the bucket (e.g., "documents/user-123/contract.pdf").
-
-    Returns:
-        Public URL string for the uploaded file.
-
-    Raises:
-        HTTPException 400: If the upload fails (bad file, bucket issue, etc.).
-
-    Example:
-        url = await upload_file(
-            file=uploaded_pdf,
-            destination_path=f"documents/{user_id}/{file.filename}",
-        )
-        # url → "https://xxx.supabase.co/storage/v1/object/public/genestate-assets/documents/..."
-    """
-    try:
-        client = _get_supabase()
-        bucket = settings.SUPABASE_BUCKET_NAME
-
-        # Read file content
-        file_bytes = await file.read()
-
-        if not file_bytes:
-            raise ValueError("Uploaded file is empty")
-
-        # Determine content type
-        content_type = file.content_type or "application/octet-stream"
-
-        # Upload to Supabase Storage
-        response = client.storage.from_(bucket).upload(
-            path=destination_path,
-            file=file_bytes,
-            file_options={
-                "content-type": content_type,
-                "upsert": "true",  # overwrite if exists
-            },
-        )
-
-        # Get the public URL
-        public_url = client.storage.from_(bucket).get_public_url(destination_path)
-
-        logger.info(
-            f"📤 Uploaded file: {destination_path} "
-            f"({len(file_bytes)} bytes, {content_type})"
-        )
-
-        return public_url
-
-    except ValueError as e:
-        logger.error(f"Upload validation error: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        )
-    except Exception as e:
-        logger.error(f"Upload failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File upload failed: {e}",
-        )
-
-
 async def upload_bytes(
     file_bytes: bytes,
     destination_path: str,
@@ -150,7 +81,7 @@ async def upload_bytes(
         client = _get_supabase()
         bucket = settings.SUPABASE_BUCKET_NAME
 
-        response = client.storage.from_(bucket).upload(
+        response = await asyncio.to_thread(client.storage.from_(bucket).upload,
             path=destination_path,
             file=file_bytes,
             file_options={
@@ -171,8 +102,8 @@ async def upload_bytes(
     except Exception as e:
         logger.error(f"Bytes upload failed: {e}")
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File upload failed: {e}",
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="File upload failed. Please try again.",
         )
 
 
@@ -194,7 +125,7 @@ async def delete_file(path: str) -> bool:
         client = _get_supabase()
         bucket = settings.SUPABASE_BUCKET_NAME
 
-        client.storage.from_(bucket).remove([path])
+        await asyncio.to_thread(client.storage.from_(bucket).remove, [path])
 
         logger.info(f"🗑️ Deleted file: {path}")
         return True
@@ -202,8 +133,8 @@ async def delete_file(path: str) -> bool:
     except Exception as e:
         logger.error(f"File deletion failed: {e}")
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File deletion failed: {e}",
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="File deletion failed. Please try again.",
         )
 
 
@@ -228,7 +159,7 @@ async def download_file(path: str) -> bytes:
         client = _get_supabase()
         bucket = settings.SUPABASE_BUCKET_NAME
 
-        response = client.storage.from_(bucket).download(path)
+        response = await asyncio.to_thread(client.storage.from_(bucket).download, path)
 
         logger.info(f"📥 Downloaded file: {path} ({len(response)} bytes)")
         return response
@@ -236,8 +167,8 @@ async def download_file(path: str) -> bytes:
     except Exception as e:
         logger.error(f"File download failed: {e}")
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File download failed: {e}",
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="File download failed. Please try again.",
         )
 
 
@@ -268,5 +199,5 @@ def generate_storage_path(
         # → "documents/user-123/a1b2c3d4_contract.pdf"
     """
     unique_id = uuid4().hex[:8]
-    safe_filename = filename.replace(" ", "_").lower()
+    safe_filename = re.sub(r"[^a-z0-9._-]+", "_", filename.lower())[-100:]
     return f"{prefix}/{owner_id}/{unique_id}_{safe_filename}"

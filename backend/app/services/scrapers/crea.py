@@ -31,11 +31,7 @@ async def fetch_crea_stats() -> tuple[str, dict] | None:
             resp = await client.get(
                 CREA_STATS_URL,
                 headers={
-                    "User-Agent": (
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        "Chrome/120.0.0.0 Safari/537.36"
-                    ),
+                    "User-Agent": "GenEstate/0.1",
                     "Accept": "text/html,application/xhtml+xml",
                 },
             )

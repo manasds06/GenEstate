@@ -21,19 +21,17 @@ import logging
 from dataclasses import dataclass, field
 from enum import Enum
 
-from google import genai
 from google.genai import types
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models.knowledge import DocType
+from app.services.gemini import AIServiceError, ai_error, client
 from app.services.knowledge_base import retrieve
 
 logger = logging.getLogger("genestate.rag_pipeline")
 settings = get_settings()
 
-# Initialize the new google-genai async client
-client = genai.Client(api_key=settings.GOOGLE_API_KEY)
 
 
 # =============================================================================
@@ -198,7 +196,7 @@ async def generate_with_context(
 
     Raises:
         ValueError: If no system prompt is provided.
-        RuntimeError: If retrieval or generation fails.
+        AIServiceError: If the embedding or generation call fails.
     """
     # -------------------------------------------------------------------------
     # Step 1: Resolve system prompt
@@ -269,7 +267,11 @@ async def generate_with_context(
             ),
         )
 
-        generated_text = response.text
+        generated_text = (response.text or "").strip()
+        if not generated_text:  # blocked by a safety filter, or cut off while thinking
+            raise AIServiceError(
+                "The AI returned no text for this property. Try rewording the features, "
+                "then generate again. You were not charged.", 502)
 
         # Extract token usage if available
         token_usage = {}
@@ -293,8 +295,7 @@ async def generate_with_context(
         )
 
     except Exception as e:
-        logger.error(f"Generation failed: {e}")
-        raise RuntimeError(f"Gemini generation failed: {e}")
+        raise ai_error(e, "Text generation") from e
 
 
 # =============================================================================

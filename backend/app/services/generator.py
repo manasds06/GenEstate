@@ -7,7 +7,7 @@ from raw property data. This is the first user-facing AI feature.
 Flow:
     ListingInput (raw facts)
         → Build retrieval query (style + features + price)
-        → 3 parallel RAG calls (MLS, Instagram, Email)
+        → 3 RAG calls, one after another (MLS, Instagram, Email)
         → Parse + assemble ListingOutput
         → Return polished content + audit trail
 """
@@ -28,6 +28,7 @@ from app.models.listing import (
 )
 from app.services import rag_pipeline
 from app.services.claim_checker import check_and_fix
+from app.services.wording_checker import check_wording
 from app.services.knowledge_base import retrieve_with_metadata
 
 logger = logging.getLogger("genestate.generator")
@@ -147,7 +148,7 @@ async def generate_listing_content(
     This is the function the router calls. It:
       1. Translates structured ListingInput into a retrieval query
       2. Formats property data into a text block for the prompt
-      3. Runs 3 RAG generation calls in parallel
+      3. Runs 3 RAG generation calls
       4. Extracts key selling points and email subject
       5. Returns everything as a ListingOutput
 
@@ -160,7 +161,7 @@ async def generate_listing_content(
         email subject, key selling points, and audit trail.
 
     Raises:
-        RuntimeError: If any of the parallel RAG calls fail.
+        AIServiceError: If any of the AI calls fail.
     """
     # -----------------------------------------------------------------
     # Step 1: Prepare inputs for the RAG pipeline
@@ -178,14 +179,16 @@ async def generate_listing_content(
     # -----------------------------------------------------------------
     market_context = ""
     try:
-        market_chunks = await retrieve_with_metadata(
-            db=db,
-            query=f"{city} real estate market conditions housing prices",
-            doc_type=DocType.MARKET_REPORT,
-            metadata_filters={"area": city},
-            top_k=3,
-            similarity_threshold=0.2,  # Lower threshold for stats
-        )
+        market_chunks = []
+        if "trreb" in settings.MARKET_SOURCES:
+            market_chunks = await retrieve_with_metadata(
+                db=db,
+                query=f"{city} real estate market conditions housing prices",
+                doc_type=DocType.MARKET_REPORT,
+                metadata_filters={"area": city},
+                top_k=3,
+                similarity_threshold=0.2,  # Lower threshold for stats
+            )
         trend_chunks = await retrieve_with_metadata(
             db=db,
             query="Canadian mortgage rates housing market trends",
@@ -214,7 +217,7 @@ async def generate_listing_content(
     # NOTE: We run these sequentially because SQLAlchemy async sessions
     # do NOT support concurrent operations on the same session.
     # Each call: embed query → pgvector search → Gemini API call.
-    # Total time is ~5-10s (dominated by Gemini API latency).
+    # Median measured time: about 15s, or about 40s with the claim check on.
     property_data_with_tone = (
         f"TONE: Write in a {listing.tone.value} voice.\n\n"
         f"{property_data}"
@@ -252,12 +255,14 @@ async def generate_listing_content(
     # The facts are exactly what the model was allowed to use: the
     # realtor's input plus the injected market data. No DB access here,
     # so the three checks can run concurrently.
-    mls_text = mls_response.generated_text
+    mls_text = _fill_signoff(mls_response.generated_text, listing)
     ig_text = _ensure_signoff(ig_response.generated_text, listing)
     email_text = _ensure_signoff(email_response.generated_text, listing)
     claim_check = None
     if settings.CLAIM_CHECK_ENABLED:
-        facts = property_data + market_context
+        # The sign-off is the realtor's own identity, so it is a fact here:
+        # otherwise the judge flags their name and pays for a needless rewrite.
+        facts = f"{property_data}\n{_fill_signoff(SIGNOFF_FACTS, listing)}{market_context}"
         try:
             results = await asyncio.gather(*(
                 check_and_fix(text, listing, facts,
@@ -266,13 +271,16 @@ async def generate_listing_content(
                               channel=ch, brokerage=listing.brokerage)
                 for ch, text in (("mls", mls_text), ("instagram", ig_text), ("email", email_text))
             ))
-            mls_text = results[0].text
+            mls_text = _fill_signoff(results[0].text, listing)
             # A rewrite may drop the sign-off; put it back.
             ig_text = _ensure_signoff(results[1].text, listing)
             email_text = _ensure_signoff(results[2].text, listing)
+            # Wording is checked again on the text actually returned: the
+            # sign-off may have gone back in since the last check.
             claim_check = {
-                ch: ChannelClaimCheck(**r.summary())
-                for ch, r in zip(("mls", "instagram", "email"), results)
+                ch: ChannelClaimCheck(**(r.summary() | {"wording": [
+                    f.to_dict() for f in check_wording(text, channel=ch, brokerage=listing.brokerage)]}))
+                for ch, r, text in zip(("mls", "instagram", "email"), results, (mls_text, ig_text, email_text))
             }
             logger.info(
                 "🔎 Claim check: "
@@ -360,6 +368,15 @@ def _format_property_data(listing: ListingInput) -> str:
     return "\n".join(lines)
 
 
+SIGNOFF_FACTS = "Listing agent: [Agent Name]\nBrokerage: [Brokerage]"
+
+
+def _fill_signoff(text: str, listing: ListingInput) -> str:
+    """Fill the [Agent Name] / [Brokerage] placeholders with the names the realtor gave."""
+    return (text.replace("[Agent Name]", listing.agent_name or "[Agent Name]")
+                .replace("[Brokerage]", listing.brokerage or "[Brokerage]"))
+
+
 def _ensure_signoff(text: str, listing: ListingInput) -> str:
     """
     RECO requires the brokerage on every ad, so it is added by code, not left
@@ -369,10 +386,16 @@ def _ensure_signoff(text: str, listing: ListingInput) -> str:
     """
     agent = listing.agent_name or "[Agent Name]"
     brokerage = listing.brokerage or "[Brokerage]"
-    text = text.replace("[Agent Name]", agent).replace("[Brokerage]", brokerage)
+    text = _fill_signoff(text, listing)
     if brokerage.lower() not in text.lower():
         text = text.rstrip() + f"\n\n{agent}, {brokerage}"
     return text
+
+
+# "Subject: X", "Subject Line: X", "**Subject:** X", "**Subject**: X", at the start of a line
+_SUBJECT_LINE = re.compile(
+    r"^[ \t]*[*_#]*[ \t]*subject(?:[ \t]+line)?[ \t]*[*_]*[ \t]*:[ \t]*(.*)$\n*", re.IGNORECASE | re.MULTILINE
+)
 
 
 def _extract_email_subject(email_text: str) -> str:
@@ -385,21 +408,11 @@ def _extract_email_subject(email_text: str) -> str:
         **Subject:** Your Dream Home Awaits
         Subject Line: ...
     """
-    # Try common patterns
-    patterns = [
-        r"(?:subject(?:\s*line)?)\s*:\s*(.+)",   # Subject: ... or Subject Line: ...
-        r"\*\*subject\*\*\s*:\s*(.+)",            # **Subject**: ...
-    ]
-    for pattern in patterns:
-        match = re.search(pattern, email_text, re.IGNORECASE)
-        if match:
-            subject = match.group(1).strip()
-            # Remove trailing ** or other markdown
-            subject = re.sub(r"\*+$", "", subject).strip()
-            # Truncate if too long
-            if len(subject) > 80:
-                subject = subject[:77] + "..."
-            return subject
+    match = _SUBJECT_LINE.search(email_text)
+    if match:
+        subject = match.group(1).strip(" *_")
+        if subject:
+            return subject if len(subject) <= 80 else subject[:77] + "..."
 
     # Fallback: use the first line (often the subject in generated emails)
     first_line = email_text.strip().split("\n")[0].strip()
@@ -446,14 +459,7 @@ def _extract_email_body(email_text: str) -> str:
 
     Strips out the 'Subject: ...' line so we get just the body content.
     """
-    import re
-
-    # Remove subject line patterns
-    body = re.sub(
-        r"(?i)(?:\*\*)?subject(?:\s*line)?(?:\*\*)?\s*:\s*.+\n*",
-        "",
-        email_text,
-    ).strip()
+    body = _SUBJECT_LINE.sub("", email_text, count=1).strip()
 
     # Remove leading greeting separator if present (e.g., "---")
     body = re.sub(r"^[-=]{3,}\s*", "", body).strip()

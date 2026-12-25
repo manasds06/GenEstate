@@ -33,3 +33,7 @@ build/
 
 # Eval scratch (embedding cache, logs)
 evals/.cache/
+
+# Local throwaway database (devtools/local_stack.py)
+.localdb/
+.pytest_cache/

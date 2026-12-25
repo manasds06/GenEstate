@@ -5,30 +5,40 @@ Pydantic request/response models for the Saved Listings feature.
 Centralized here so routers, services, and tests all share the same contract.
 """
 
-from pydantic import BaseModel
+from typing import Annotated
+
+from pydantic import BaseModel, Field
 
 
 # =============================================================================
 # REQUEST
 # =============================================================================
 
+class StagingImageRef(BaseModel):
+    """A before/after pair saved with a listing."""
+    original_url: str = Field(max_length=2000, pattern=r"^https?://")
+    staged_url: str = Field(max_length=2000, pattern=r"^https?://")
+    style: str = Field(max_length=50)
+    room_type: str = Field(max_length=100)
+
+
 class SaveListingRequest(BaseModel):
     """Payload to save a generated listing."""
-    address: str
-    price: int
-    bedrooms: int
-    bathrooms: float
-    sqft: int
-    style: str | None = None
-    tone: str | None = None
-    features: list[str] | None = None
+    address: str = Field(min_length=5, max_length=500)
+    price: int = Field(gt=0, le=1_000_000_000)
+    bedrooms: int = Field(ge=0, le=20)
+    bathrooms: float = Field(ge=0, le=20)
+    sqft: int = Field(gt=0, le=1_000_000)
+    style: str | None = Field(default=None, max_length=50)
+    tone: str | None = Field(default=None, max_length=50)
+    features: list[Annotated[str, Field(max_length=200)]] | None = Field(default=None, max_length=20)
 
-    mls_description: str
-    instagram_caption: str
-    email_subject_line: str
-    email_body: str | None = None
-    key_selling_points: list[str]
-    staging_images: list[dict] | None = None
+    mls_description: str = Field(max_length=20_000)
+    instagram_caption: str = Field(max_length=20_000)
+    email_subject_line: str = Field(max_length=500)
+    email_body: str | None = Field(default=None, max_length=20_000)
+    key_selling_points: list[Annotated[str, Field(max_length=500)]] = Field(max_length=20)
+    staging_images: list[StagingImageRef] | None = Field(default=None, max_length=50)
 
 
 # =============================================================================

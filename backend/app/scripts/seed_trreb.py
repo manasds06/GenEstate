@@ -1,11 +1,11 @@
 """
-GenEstate — TRREB Sample Data Seed Script
+GenEstate — Sample Area Data (local development only)
 
-Seeds the knowledge_documents table with realistic GTA market data
-so the /market analytics page has data to display immediately.
+Fills the area charts on the /market page with MADE-UP numbers. They are not
+TRREB figures, and generated listing copy treats stored market data as fact,
+so never run this against a database real listings are written from.
 
-Run via: POST /api/market/seed-trreb (added temporarily)
-Or:      python -m app.scripts.seed_trreb
+    MARKET_SOURCES='["bank_of_canada","trreb"]' python -m app.scripts.seed_trreb
 """
 
 import asyncio
@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 logger = logging.getLogger("genestate.seed_trreb")
 
 # =============================================================================
-# Realistic GTA Market Data (based on public TRREB reports, Q4 2025 patterns)
+# Made-up GTA figures
 # =============================================================================
 
 SEED_AREAS = [
@@ -179,13 +179,13 @@ def _area_to_markdown(area_data: dict) -> str:
         )
 
     lines.append("")
-    lines.append("Source: Toronto Regional Real Estate Board (TRREB)")
+    lines.append("Source: made-up sample data for local development, not TRREB figures")
     return "\n".join(lines)
 
 
 async def seed_trreb_data(db) -> dict:
     """
-    Seed the knowledge_documents table with realistic TRREB area data.
+    Seed the knowledge_documents table with sample area data.
 
     This inserts both:
       - Markdown text content (for RAG retrieval)
@@ -237,3 +237,19 @@ async def seed_trreb_data(db) -> dict:
         "areas": [a["area"] for a in SEED_AREAS],
         "total_chunks": total_chunks,
     }
+
+
+async def main() -> None:
+    from app.config import get_settings
+    from app.database import async_session_factory, close_db, init_db
+
+    if get_settings().APP_ENV != "development":
+        raise SystemExit("Refusing to load made-up market data: APP_ENV is not 'development'.")
+    await init_db()
+    async with async_session_factory() as db:
+        print(await seed_trreb_data(db))
+    await close_db()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

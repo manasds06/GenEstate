@@ -1,10 +1,9 @@
 """
 GenEstate — Market Data Router
 
-Admin endpoints (auth required):
+Admin endpoints (accounts in ADMIN_EMAILS):
     POST /api/market/refresh  — Force a market data refresh
     GET  /api/market/status   — View data freshness per source
-    POST /api/market/seed-trreb — Seed TRREB sample data
 
 User-facing endpoints:
     GET  /api/v1/market/insights?area={city} — Structured rates + area stats
@@ -18,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import require_admin
 from app.models.user import User
 from app.services.market_data import (
     refresh_market_data,
@@ -43,11 +42,11 @@ router = APIRouter(
     "/refresh",
     status_code=status.HTTP_200_OK,
     summary="Force Market Data Refresh",
-    description="Triggers an immediate refresh of all market data sources. Requires authentication.",
+    description="Triggers an immediate refresh of all market data sources. Administrators only.",
 )
 async def force_refresh(
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """
     Force-refresh all market data sources, ignoring TTL.
@@ -63,7 +62,7 @@ async def force_refresh(
         logger.error(f"❌ Force refresh failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Market data refresh failed: {str(e)}",
+            detail="Market data refresh failed. Please try again.",
         )
 
 
@@ -74,8 +73,8 @@ async def force_refresh(
     description="Returns the freshness and chunk counts for each data source.",
 )
 async def market_status(
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """
     View the current status of all market data sources.
@@ -91,30 +90,7 @@ async def market_status(
         logger.error(f"❌ Market status check failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to get market status: {str(e)}",
-        )
-
-
-@router.post(
-    "/seed-trreb",
-    status_code=status.HTTP_200_OK,
-    summary="Seed TRREB Sample Data",
-    description="Seeds realistic GTA market data for demo/development.",
-)
-async def seed_trreb(
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    """Populate TRREB area stats with realistic sample data."""
-    try:
-        from app.scripts.seed_trreb import seed_trreb_data
-        result = await seed_trreb_data(db)
-        return {"message": "TRREB sample data seeded", **result}
-    except Exception as e:
-        logger.error(f"❌ TRREB seed failed: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Seed failed: {str(e)}",
+            detail="Failed to get market status. Please try again.",
         )
 
 
@@ -140,7 +116,7 @@ async def market_insights(
         default=None,
         description="City or region name (e.g., 'Toronto', 'Mississauga', 'GTA')",
     ),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """
     Blazing-fast market insights endpoint.
@@ -174,7 +150,7 @@ async def market_insights(
         logger.error(f"❌ Market insights query failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to load market insights: {str(e)}",
+            detail="Failed to load market insights. Please try again.",
         )
 
 
@@ -184,7 +160,7 @@ async def market_insights(
     summary="Available Market Areas",
     description="Lists all GTA areas with stored TRREB data.",
 )
-async def list_areas(db: AsyncSession = Depends(get_db)):
+async def list_areas(db: AsyncSession = Depends(get_db, scope="function")):
     """
     Returns sorted list of area names that have TRREB structured stats.
     """
@@ -196,6 +172,6 @@ async def list_areas(db: AsyncSession = Depends(get_db)):
         logger.error(f"❌ Area list query failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to list areas: {str(e)}",
+            detail="Failed to list areas. Please try again.",
         )
 

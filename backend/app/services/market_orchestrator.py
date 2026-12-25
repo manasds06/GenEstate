@@ -73,7 +73,7 @@ async def refresh_market_data(db: AsyncSession, *, force: bool = False) -> dict:
 
     - Bank of Canada: refreshed if older than BOC_REFRESH_HOURS
     - CREA / TRREB: refreshed if older than MARKET_DATA_REFRESH_HOURS
-    - Zillow: never scheduled (on-demand only)
+    - Sources missing from MARKET_SOURCES are skipped (docs/DATA_SOURCES.md)
 
     Args:
         db:    Async database session.
@@ -90,7 +90,9 @@ async def refresh_market_data(db: AsyncSession, *, force: bool = False) -> dict:
     boc_last = await _get_last_refresh(db, "bank_of_canada")
     boc_ttl = timedelta(hours=settings.BOC_REFRESH_HOURS)
 
-    if force or boc_last is None or (now - boc_last) > boc_ttl:
+    if "bank_of_canada" not in settings.MARKET_SOURCES:
+        results["boc"] = {"status": "disabled"}
+    elif force or boc_last is None or (now - boc_last) > boc_ttl:
         logger.info("🏦 Refreshing Bank of Canada rates...")
         boc_result = await fetch_boc_rates()
         if boc_result:
@@ -118,7 +120,9 @@ async def refresh_market_data(db: AsyncSession, *, force: bool = False) -> dict:
     market_ttl = timedelta(hours=settings.MARKET_DATA_REFRESH_HOURS)
     crea_last = await _get_last_refresh(db, "crea")
 
-    if force or crea_last is None or (now - crea_last) > market_ttl:
+    if "crea" not in settings.MARKET_SOURCES:
+        results["crea"] = {"status": "disabled"}
+    elif force or crea_last is None or (now - crea_last) > market_ttl:
         logger.info("📊 Refreshing CREA stats...")
         crea_result = await fetch_crea_stats()
         if crea_result:
@@ -145,7 +149,9 @@ async def refresh_market_data(db: AsyncSession, *, force: bool = False) -> dict:
     # --- TRREB ---
     trreb_last = await _get_last_refresh(db, "trreb")
 
-    if force or trreb_last is None or (now - trreb_last) > market_ttl:
+    if "trreb" not in settings.MARKET_SOURCES:
+        results["trreb"] = {"status": "disabled"}
+    elif force or trreb_last is None or (now - trreb_last) > market_ttl:
         logger.info("🏘️ Refreshing TRREB data...")
         trreb_areas = await fetch_trreb_data()
         if trreb_areas:
@@ -195,6 +201,7 @@ async def get_market_status(db: AsyncSession) -> dict:
         count = count_result.scalar() or 0
 
         status[source] = {
+            "enabled": source in settings.MARKET_SOURCES,
             "last_refresh": last.isoformat() if last else None,
             "chunks": count,
             "stale": (

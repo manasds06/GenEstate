@@ -1,41 +1,31 @@
-# GenEstate Backend Requirements
-# Python 3.11+ compatible
+# GenEstate backend: Python 3.11 or 3.12
+# Direct dependencies only, pinned to a set that installs and passes the tests.
 
-# Core Framework
-fastapi[standard]==0.115.0
-uvicorn[standard]==0.32.0
-pydantic>=2.0,<3.0
-pydantic-settings>=2.0,<3.0
+# API
+fastapi[standard]==0.168.4
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-multipart==0.0.37
 
-# Database - Async SQLAlchemy + PostgreSQL
+# Database (async SQLAlchemy + PostgreSQL + pgvector)
 sqlalchemy[asyncio]==2.0.36
 asyncpg==0.30.0
-
-# Supabase Client
-supabase==2.10.0
-
-# Environment & Config
-python-dotenv==1.0.1
-
-# AI Integrations
-google-genai==1.63.0       # newer major versions default to API v1, which rejects system_instruction
-httpx==0.27.2
-PyJWT>=2.8.0
-
-# RAG Pipeline
 pgvector==0.3.6
-tiktoken==0.8.0
-langchain-text-splitters==0.3.4
-pypdf==5.1.0
 
-# Data Processing (CSV ingestion for Market Analysis)
+# Supabase (auth and file storage)
+supabase==2.34.3
+
+# AI
+google-genai==1.63.0       # newer major versions default to API v1, which rejects system_instruction
+httpx==0.28.1
+
+# Knowledge base ingestion (text, PDF, CSV)
+langchain-text-splitters==1.1.2
+pypdf==7.4.2
 pandas==2.2.3
 
-# Market Data Pipeline
-openpyxl>=3.1.0          # CREA Excel parsing
-camelot-py[base]>=0.11   # TRREB PDF table extraction
-beautifulsoup4>=4.12.0   # HTML parsing
-lxml>=5.0                # Fast XML/HTML parser
-
-# Utilities
-python-multipart==0.0.12
+# HTML parsing for the CREA / TRREB scrapers (off by default)
+beautifulsoup4==4.15.0
+lxml==6.2.1
+# Only if you turn on the "trreb" source: pip install "camelot-py[base]>=0.11"

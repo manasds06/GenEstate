@@ -38,7 +38,7 @@ router = APIRouter(
 )
 async def get_dashboard_stats(
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Return aggregated stats and recent listings for the dashboard."""
 

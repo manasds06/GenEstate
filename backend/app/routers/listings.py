@@ -49,7 +49,7 @@ router = APIRouter(
 async def save_listing(
     request: SaveListingRequest,
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Save a generated listing to the user's account."""
     generation = Generation(
@@ -67,7 +67,7 @@ async def save_listing(
         email_subject_line=request.email_subject_line,
         email_body=request.email_body,
         key_selling_points=request.key_selling_points,
-        staging_images=request.staging_images,
+        staging_images=[i.model_dump() for i in request.staging_images or []] or None,
     )
 
     db.add(generation)
@@ -85,7 +85,7 @@ async def save_listing(
 )
 async def list_listings(
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Return all saved listings for the current user, newest first."""
     result = await db.execute(
@@ -106,7 +106,7 @@ async def list_listings(
 async def get_listing(
     listing_id: str,
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Get full details of a single saved listing."""
     try:
@@ -140,7 +140,7 @@ async def get_listing(
 async def delete_listing(
     listing_id: str,
     user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_db, scope="function"),
 ):
     """Delete a saved listing."""
     try:

@@ -8,7 +8,9 @@ and what they get back (ListingOutput).
 
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 # =============================================================================
@@ -58,16 +60,20 @@ class ListingInput(BaseModel):
     generated output must be traceable to a field here.
     No hallucinated amenities, no invented square footage.
     """
+
+    model_config = ConfigDict(str_strip_whitespace=True)
     address: str = Field(
         ...,
         min_length=5,
+        max_length=500,
         description="Full property address (street, city, state, zip).",
         json_schema_extra={"example": "4521 Oak Hill Drive, Austin, TX 78735"},
     )
     price: int = Field(
         ...,
         gt=0,
-        description="Listing price in USD.",
+        le=1_000_000_000,
+        description="Listing price in CAD.",
         json_schema_extra={"example": 875000},
     )
     bedrooms: int = Field(
@@ -87,10 +93,11 @@ class ListingInput(BaseModel):
     sqft: int = Field(
         ...,
         gt=0,
+        le=1_000_000,
         description="Total square footage.",
         json_schema_extra={"example": 2800},
     )
-    features: list[str] = Field(
+    features: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(
         default_factory=list,
         max_length=20,
         description=(
@@ -111,19 +118,23 @@ class ListingInput(BaseModel):
     )
     neighborhood: str | None = Field(
         default=None,
+        max_length=200,
         description="Neighborhood or subdivision name for location context.",
         json_schema_extra={"example": "Barton Creek"},
     )
     agent_name: str | None = Field(
         default=None,
+        max_length=200,
         description="Agent's RECO-registered name, used in sign-offs.",
     )
     brokerage: str | None = Field(
         default=None,
+        max_length=200,
         description="Brokerage's RECO-registered name. RECO requires it on every ad.",
     )
     property_type: str = Field(
         default="single_family",
+        max_length=50,
         description="Property type: single_family, condo, townhouse, multi_family, land.",
     )
 

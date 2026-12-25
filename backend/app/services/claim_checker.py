@@ -288,7 +288,7 @@ home suits instead of describing it). Rewrite the COPY so that each listed
 problem is removed, or replaced with wording the FACTS support that describes
 the home rather than the buyer. Change nothing else: keep the tone, structure, length, emojis,
 hashtags, and any "Subject:" line. Do not add any new facts.
-If an email needs a sign-off, use [Agent Name], [Brokerage].
+Keep any sign-off exactly as it is written.
 
 Return only the rewritten copy.
 
