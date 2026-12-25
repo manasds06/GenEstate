@@ -1,44 +1,26 @@
-import type { Metadata } from "next";
-import { Playfair_Display, Manrope } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Schibsted_Grotesk } from "next/font/google";
 import Providers from "./providers";
 import "./globals.css";
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "600", "700"],
-  style: ["normal", "italic"],
-});
-
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["300", "400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "GenEstate — AI-Powered Real Estate Marketing",
+  title: { default: "GenEstate: real estate listing copy, checked against your facts", template: "%s | GenEstate" },
   description:
-    "Save hours on listing descriptions, social media, and client emails with our professional AI content generator for top real estate agents.",
+    "Enter a property once and get an MLS description, Instagram caption and buyer email. Each claim is checked against the details you entered. For Ontario real estate agents.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#ffffff" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        rel="stylesheet"
-        precedence="default"
-      />
-      <body
-        className={`${playfair.variable} ${manrope.variable} antialiased`}
-      >
+    <html lang="en-CA" className={schibsted.variable} data-scroll-behavior="smooth">
+      <body className="antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

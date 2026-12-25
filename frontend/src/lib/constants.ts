@@ -1,22 +1,16 @@
-/**
- * GenEstate — Shared Constants
- *
- * Single source of truth for constants used across multiple pages.
- */
-
-/** Virtual staging style options (used in generate/ and staging/ pages) */
+/** Virtual staging styles. The values match the backend's StagingStyle. */
 export const STAGING_STYLES = [
-    { value: "modern", label: "Modern", icon: "dashboard", desc: "Clean lines, neutral tones, sleek furniture" },
-    { value: "minimalist", label: "Minimalist", icon: "filter_none", desc: "Sparse, intentional, Zen-like calm" },
-    { value: "luxury", label: "Luxury", icon: "diamond", desc: "High-end, jewel tones, marble & gold" },
-    { value: "scandinavian", label: "Scandinavian", icon: "ac_unit", desc: "Light wood, pastels, hygge atmosphere" },
-    { value: "industrial", label: "Industrial", icon: "factory", desc: "Exposed brick, dark leather, urban loft" },
-    { value: "mid_century", label: "Mid-Century", icon: "weekend", desc: "Tapered legs, warm tones, retro patterns" },
-    { value: "farmhouse", label: "Farmhouse", icon: "cottage", desc: "Rustic wood, cream tones, woven accents" },
-    { value: "coastal", label: "Coastal", icon: "sailing", desc: "Blue & sand palette, rattan, breezy feel" },
-    { value: "contemporary", label: "Contemporary", icon: "palette", desc: "Current trends, mixed materials, bold art" },
-    { value: "traditional", label: "Traditional", icon: "chair", desc: "Classic silhouettes, rich wood, elegance" },
+    { value: "modern", label: "Modern", desc: "Clean lines, neutral tones" },
+    { value: "minimalist", label: "Minimalist", desc: "A few calm, simple pieces" },
+    { value: "luxury", label: "Luxury", desc: "Jewel tones, marble and gold" },
+    { value: "scandinavian", label: "Scandinavian", desc: "Light wood and pastels" },
+    { value: "industrial", label: "Industrial", desc: "Dark leather, metal, loft feel" },
+    { value: "mid_century", label: "Mid-century", desc: "Tapered legs, retro patterns" },
+    { value: "farmhouse", label: "Farmhouse", desc: "Rustic wood, woven accents" },
+    { value: "coastal", label: "Coastal", desc: "Blue, sand and rattan" },
+    { value: "contemporary", label: "Contemporary", desc: "Mixed materials, bold art" },
+    { value: "traditional", label: "Traditional", desc: "Classic shapes, rich wood" },
 ] as const;
 
-/** Type for a staging style entry */
-export type StagingStyle = (typeof STAGING_STYLES)[number];
+export const stagingStyleLabel = (value: string): string =>
+    STAGING_STYLES.find((s) => s.value === value)?.label ?? value;

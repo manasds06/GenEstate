@@ -1,177 +1,132 @@
 @import "tailwindcss";
 
-/* =========================================================================
-   GenEstate Design System
-   Extracted from mockup design tokens
-   ========================================================================= */
-
+/* GenEstate: a front door on a clear day. Sky ground, ink type, and one door
+   yellow that is kept for the main action on a screen. */
 @theme inline {
-  /* Colors */
-  --color-midnight: #0A0B0E;
-  --color-midnight-light: #0F1115;
-  --color-midnight-card: #161920;
-  --color-cream: #F4F1EA;
-  --color-cream-muted: #d1d1c7;
-  --color-gold: #C5A065;
-  --color-gold-bright: #d4af37;
-  --color-gold-dim: #8A7045;
-  --color-gold-hover: #b88f28;
-  --color-border-dark: #2A2E35;
+  --color-ink: #12262e;
+  --color-soft: #4a5f68;
+  --color-line: #d3dee2;
+  --color-ground: #f1f6f8;
+  --color-surface: #ffffff;
+  --color-sky: #cfe6ee;
+  --color-teal: #0b5563;
+  --color-teal-deep: #083f4a;
+  --color-door: #ffc53d;
+  --color-door-deep: #f2b01c;
+  --color-door-soft: #fff0c7;
+  --color-leaf: #17693f;
+  --color-leaf-soft: #ddf1e5;
+  --color-brick: #ad2a1a;
+  --color-brick-soft: #fde8e4;
 
-  /* Fonts */
-  --font-serif: var(--font-playfair);
-  --font-sans: var(--font-manrope);
-}
-
-:root {
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-bg: rgba(8, 12, 20, 0.85);
+  --font-sans: var(--font-schibsted);
 }
 
-/* =========================================================================
-   Base Styles
-   ========================================================================= */
-body {
-  background-color: var(--color-midnight);
-  color: var(--color-cream);
-  font-family: var(--font-sans);
-  overflow-x: hidden;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  h1, h2, h3 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  button, [role="tab"], label:has(input[type="radio"]) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible {
+    outline: 3px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--color-door); color: var(--color-ink); }
 }
 
-::selection {
-  background-color: var(--color-gold);
-  color: white;
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border-radius: 0.625rem;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; }
+  .btn-main { background: var(--color-door); color: var(--color-ink); }
+  .btn-main:hover:not(:disabled) { background: var(--color-door-deep); }
+  .btn-plain { background: var(--color-surface); border: 1px solid #a9bbc2; }
+  .btn-plain:hover:not(:disabled) { border-color: var(--color-ink); }
+  .btn-danger { background: var(--color-brick); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #8c2013; }
+  .btn-lg { min-height: 3.25rem; padding-inline: 1.5rem; font-size: 1.0625rem; }
+
+  .panel {
+    background: var(--color-surface);
+    border-radius: 1rem;
+    padding: 1.25rem;
+  }
+  @media (min-width: 40rem) { .panel { padding: 1.75rem; } }
+
+  .input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid #8fa4ac;
+    border-radius: 0.625rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+  .input::placeholder { color: #6b7f88; }
+  .input:hover { border-color: var(--color-soft); }
+  .input:focus { outline: 3px solid var(--color-teal); outline-offset: -1px; border-color: transparent; }
+  .input[aria-invalid="true"] { border-color: var(--color-brick); border-width: 2px; }
+
+  /* A radio or checkbox drawn as a pill or tile; the real control stays inside. */
+  .choice {
+    position: relative;
+    border: 1px solid #a9bbc2;
+    border-radius: 0.625rem;
+    background: var(--color-surface);
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .choice:hover { border-color: var(--color-ink); }
+  .choice:has(input:checked) {
+    border-color: var(--color-teal);
+    background: #e4f1f4;
+    box-shadow: inset 0 0 0 1px var(--color-teal);
+  }
+  .choice:has(input:focus-visible) { outline: 3px solid var(--color-teal); outline-offset: 2px; }
+
+  .link { color: var(--color-teal); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .link:hover { text-decoration-thickness: 2px; }
+
+  mark { background: var(--color-door); color: inherit; border-radius: 0.2em; padding: 0.05em 0.15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 }
 
-/* =========================================================================
-   Component Utilities
-   ========================================================================= */
+/* The door swings open while a listing is being written. */
+.door-leaf { transform-box: fill-box; transform-origin: left center; }
+.door-opening .door-leaf { animation: door-open 2.6s cubic-bezier(0.5, 0, 0.2, 1) infinite alternate; }
+@keyframes door-open {
+  0%, 12% { transform: scaleX(1); }
+  88%, 100% { transform: scaleX(0.28) skewY(-3deg); }
+}
+.skeleton { background: #dfe8ec; border-radius: 0.5rem; animation: skeleton 1.4s ease-in-out infinite alternate; }
+@keyframes skeleton { to { opacity: 0.5; } }
 
-/* Glass-morphism input (Step 1 address input) */
-.glass-input {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  color: var(--color-cream);
-  font-family: var(--font-serif);
-  font-weight: 300;
-  transition: all 0.5s ease;
-  outline: none;
-}
-.glass-input:focus {
-  border-bottom-color: var(--color-gold);
-  box-shadow: none;
-}
-.glass-input::placeholder {
-  color: rgba(245, 245, 240, 0.3);
-  font-style: italic;
-}
-
-/* Glass card (results container) */
-.glass-card {
-  background: #0f141e;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
-}
-
-/* Drop cap for MLS descriptions */
-.drop-cap::first-letter {
-  float: left;
-  font-size: 6rem;
-  line-height: 0.8;
-  padding-right: 1rem;
-  color: var(--color-gold);
-  font-family: var(--font-serif);
-  font-weight: 300;
-}
-
-/* Scroll indicator line */
-.scroll-line {
-  width: 1px;
-  height: 100px;
-  background: linear-gradient(to bottom, var(--color-gold), transparent);
-}
-
-/* Nav link underline animation */
-.nav-link {
-  position: relative;
-}
-.nav-link::after {
-  content: '';
-  position: absolute;
-  width: 0;
-  height: 1px;
-  bottom: -4px;
-  left: 0;
-  background-color: var(--color-gold);
-  transition: width 0.3s ease;
-}
-.nav-link:hover::after {
-  width: 100%;
-}
-
-/* Tab states */
-.tab-active {
-  color: #1a1a1a;
-  background-color: var(--color-gold);
-  border: 1px solid var(--color-gold);
-  padding: 0.5rem 1rem;
-  border-radius: 2px;
-  font-weight: 700;
-}
-.tab-inactive {
-  color: var(--color-cream-muted);
-  opacity: 0.6;
-  padding: 0.5rem 1rem;
-  border: 1px solid transparent;
-  transition: all 0.2s ease;
-}
-.tab-inactive:hover {
-  color: var(--color-cream);
-  opacity: 1;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Gold CTA button */
-.btn-gold {
-  background-color: var(--color-gold);
-  color: #1a1a1a;
-  font-weight: 600;
-  border: none;
-  transition: all 0.3s ease;
-}
-.btn-gold:hover {
-  background-color: var(--color-gold-hover);
-  color: #000;
-}
-
-/* Dark container */
-.dark-container {
-  background-color: #111620;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/* Select dropdown options */
-select option {
-  background-color: var(--color-midnight);
-  color: var(--color-cream);
-}
-
-/* Gold glow shadow */
-.shadow-glow {
-  box-shadow: 0 0 25px rgba(197, 160, 101, 0.25);
-}
-
-/* Grain overlay */
-.bg-grain-overlay {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
-}
-
-/* Scrollbar hide */
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

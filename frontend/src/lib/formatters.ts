@@ -1,41 +1,28 @@
-/**
- * GenEstate — Shared Format Helpers
- *
- * Centralised formatting utilities used across MarketPulse, Market page,
- * and Listings pages. Uses loose `!= null` checks to safely handle both
- * null and undefined values (Item #17 fix baked in).
- */
+/** Shared display helpers. Missing values show as "–". */
 
-/** $123K format */
-export const fmtPrice = (v: number | null | undefined): string =>
-    v != null ? `$${(v / 1000).toFixed(0)}K` : "—";
+type Maybe = number | null | undefined;
 
-/** $1,234,567 format */
-export const fmtPriceFull = (v: number | null | undefined): string =>
-    v != null ? `$${v.toLocaleString()}` : "—";
+export const fmtNum = (v: Maybe): string => (v != null ? v.toLocaleString("en-CA") : "–");
+export const fmtPrice = (v: Maybe): string => (v != null ? `$${v.toLocaleString("en-CA")}` : "–");
+export const fmtPct = (v: Maybe): string => (v != null ? `${v > 0 ? "+" : ""}${v.toFixed(1)}%` : "–");
+export const fmtRate = (v: Maybe): string => (v != null ? `${v.toFixed(2)}%` : "–");
 
-/** Locale-formatted number */
-export const fmtNum = (v: number | null | undefined): string =>
-    v != null ? v.toLocaleString() : "—";
+export const plural = (n: number, one: string, many = `${one}s`): string => `${fmtNum(n)} ${n === 1 ? one : many}`;
 
-/** Percentage with sign: +3.2% / -1.8% */
-export const fmtPct = (v: number | null | undefined): string =>
-    v != null ? `${v > 0 ? "+" : ""}${v.toFixed(1)}%` : "—";
+export const fmtDate = (iso: string): string =>
+    new Date(iso).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
 
-/** Interest rate: 4.31% */
-export const fmtRate = (v: number | null | undefined): string =>
-    v != null ? `${v.toFixed(2)}%` : "—";
+/** A calendar date such as "2026-12-23", without shifting it by the time zone. */
+export const fmtDay = (day: string): string =>
+    /^\d{4}-\d{2}-\d{2}$/.test(day) ? fmtDate(`${day}T12:00:00`) : day;
 
-/** Tailwind colour class for a percentage value (green/red/neutral) */
-export const pctColor = (v: number | null | undefined): string =>
-    v == null
-        ? "text-[var(--color-cream-muted)]"
-        : v > 0
-            ? "text-emerald-400"
-            : v < 0
-                ? "text-red-400"
-                : "text-[var(--color-cream)]";
+export const LISTING_COST = 1;
+export const STAGING_COST = 5;
 
-/** Format a price for display (1,234,567 — no dollar sign) */
-export const formatPrice = (val: number): string =>
-    val.toLocaleString("en-US");
+interface Account { credits: number; subscription_tier: string }
+
+export const isUnlimited = (user: Account): boolean => user.subscription_tier === "agency";
+export const creditLabel = (user: Account): string => (isUnlimited(user) ? "Unlimited" : plural(user.credits, "credit"));
+
+const PLANS: Record<string, string> = { starter: "Starter", pro: "Professional", agency: "Agency" };
+export const planLabel = (tier: string): string => PLANS[tier] ?? "Free";
