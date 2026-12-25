@@ -43,31 +43,9 @@ export default function LandingPage() {
                                         arrow_forward
                                     </span>
                                 </Link>
-                                <button className="flex items-center gap-2 px-6 py-4 text-sm font-semibold text-[var(--color-cream)]/80 hover:text-[var(--color-gold)] group transition-colors">
-                                    <span className="material-symbols-outlined text-2xl text-[var(--color-gold)] group-hover:scale-110 transition-transform">
-                                        play_circle
-                                    </span>
-                                    <span>See How It Works</span>
-                                </button>
-                            </div>
-                            <div className="mt-16 border-t border-[var(--color-border-dark)] pt-8 flex items-center gap-8">
-                                <div>
-                                    <p className="font-serif text-2xl text-[var(--color-cream)]">
-                                        2k+
-                                    </p>
-                                    <p className="text-xs uppercase tracking-wider text-[var(--color-cream)]/40 mt-1">
-                                        Elite Agents
-                                    </p>
-                                </div>
-                                <div className="h-8 w-px bg-[var(--color-border-dark)]" />
-                                <div>
-                                    <p className="font-serif text-2xl text-[var(--color-cream)]">
-                                        98%
-                                    </p>
-                                    <p className="text-xs uppercase tracking-wider text-[var(--color-cream)]/40 mt-1">
-                                        Conversion Lift
-                                    </p>
-                                </div>
+                                <a href="#features" className="px-6 py-4 text-sm font-semibold text-[var(--color-cream)]/80 hover:text-[var(--color-gold)] transition-colors">
+                                    See How It Works
+                                </a>
                             </div>
                         </div>
                         <div className="flex-1 h-full w-full lg:h-[85vh] relative lg:-mr-12 xl:-mr-24 opacity-90">
@@ -79,25 +57,6 @@ export default function LandingPage() {
                                 />
                                 <div className="absolute inset-0 bg-[var(--color-midnight)]/30 mix-blend-multiply" />
                                 <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-midnight)] via-transparent to-transparent" />
-                                <div className="absolute bottom-8 left-8 backdrop-blur-xl bg-black/40 border border-white/10 p-6 rounded-sm max-w-xs text-[var(--color-cream)] shadow-lg">
-                                    <div className="flex gap-1 text-[var(--color-gold)] mb-2">
-                                        {[...Array(5)].map((_, i) => (
-                                            <span
-                                                key={i}
-                                                className="material-symbols-outlined text-sm"
-                                            >
-                                                star
-                                            </span>
-                                        ))}
-                                    </div>
-                                    <p className="font-serif text-lg italic leading-snug">
-                                        &quot;It doesn&apos;t just write. It captures the soul of the
-                                        home.&quot;
-                                    </p>
-                                    <p className="text-xs mt-3 uppercase tracking-widest opacity-60 text-[var(--color-gold)]">
-                                        — Sarah Jenkins, Sotheby&apos;s
-                                    </p>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -121,8 +80,8 @@ export default function LandingPage() {
                             </h2>
                         </div>
                         <p className="max-w-sm text-[var(--color-cream)]/60 font-light leading-relaxed pb-2 border-l border-[var(--color-gold)]/30 pl-6">
-                            Abandon the generic. Our AI is trained on architectural digest
-                            styling and luxury market vernacular.
+                            Enter the facts once. Each piece is checked against them, and
+                            claims they do not support are rewritten or flagged for you.
                         </p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -130,17 +89,17 @@ export default function LandingPage() {
                             {
                                 icon: "edit_note",
                                 title: "Listing Descriptions",
-                                desc: "Craft property descriptions that read like editorial features. Emphasize light, flow, and texture over mere square footage.",
+                                desc: "An MLS description written from the details you enter, in the style and tone you choose.",
                             },
                             {
                                 icon: "auto_awesome",
                                 title: "Social Media Posts",
-                                desc: "Automatically generate captions tailored to your brand voice—sophisticated, minimal, or warm—complete with curated hashtags.",
+                                desc: "An Instagram caption for the same listing, with hashtags and your brokerage sign-off.",
                             },
                             {
                                 icon: "mail",
-                                title: "Client Email Automation",
-                                desc: "Compose emails that feel personal and high-touch. Keep your sophisticated clientele engaged with market insights that matter.",
+                                title: "Outreach Emails",
+                                desc: "A short email with a subject line, ready to personalise and send yourself.",
                             },
                         ].map((feature) => (
                             <div
@@ -173,128 +132,28 @@ export default function LandingPage() {
                 <div className="absolute top-0 right-0 -mt-20 -mr-20 w-96 h-96 bg-[var(--color-gold)]/5 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute bottom-0 left-0 -mb-20 -ml-20 w-96 h-96 bg-blue-900/10 rounded-full blur-3xl pointer-events-none" />
                 <div className="mx-auto max-w-7xl px-6 lg:px-12 relative z-10">
-                    <div className="text-center mb-20">
-                        <h2 className="font-serif text-4xl text-[var(--color-cream)] mb-6">
-                            Choose Your Plan
-                        </h2>
+                    <div className="text-center mb-16">
+                        <h2 className="font-serif text-4xl text-[var(--color-cream)] mb-6">Start free</h2>
                         <p className="text-[var(--color-cream)]/60 font-light">
-                            Select the level of service that suits your portfolio.
+                            Every account begins with 50 credits. Paid plans are not available yet.
                         </p>
                     </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
-                        {/* Starter */}
-                        <div className="bg-[var(--color-midnight-card)]/50 backdrop-blur-sm border border-white/5 p-8 lg:p-10 hover:bg-[var(--color-midnight-card)] transition-colors duration-300">
-                            <h3 className="font-serif text-xl text-[var(--color-cream)] mb-2">
-                                Starter
-                            </h3>
-                            <p className="text-sm text-[var(--color-cream)]/50 mb-8 font-light">
-                                For emerging talent.
-                            </p>
-                            <div className="flex items-baseline gap-1 mb-8">
-                                <span className="text-4xl font-serif text-[var(--color-gold)]">
-                                    $29
-                                </span>
-                                <span className="text-sm text-[var(--color-cream)]/40">
-                                    /mo
-                                </span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto mb-12">
+                        {[
+                            { cost: "1 credit", what: "One listing: MLS description, Instagram caption and email" },
+                            { cost: "5 credits", what: "One virtually staged room photo" },
+                        ].map((item) => (
+                            <div key={item.cost} className="bg-[var(--color-midnight-card)]/50 border border-white/5 p-8">
+                                <p className="text-3xl font-serif text-[var(--color-gold)] mb-3">{item.cost}</p>
+                                <p className="text-sm text-[var(--color-cream)]/70 font-light">{item.what}</p>
                             </div>
-                            <ul className="space-y-4 mb-8 text-sm text-[var(--color-cream)]/70 font-light">
-                                <li className="flex items-center gap-3">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-gold)]" />
-                                    5 Boutique Listings
-                                </li>
-                                <li className="flex items-center gap-3">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-gold)]" />
-                                    Standard Narratives
-                                </li>
-                                <li className="flex items-center gap-3">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-gold)]" />
-                                    Email Concierge
-                                </li>
-                            </ul>
-                            <a
-                                className="block w-full py-3 border border-white/10 text-center text-xs font-bold uppercase tracking-widest text-[var(--color-cream)] hover:bg-white hover:text-[var(--color-midnight)] transition-all"
-                                href="#"
-                            >
-                                Select Starter
-                            </a>
-                        </div>
-                        {/* Professional */}
-                        <div className="bg-[var(--color-midnight-card)] text-[var(--color-cream)] p-8 lg:p-12 relative shadow-2xl scale-105 transform z-10 border border-[var(--color-gold)]/30">
-                            <div className="absolute top-0 left-1/2 -translate-x-1/2 bg-[var(--color-gold)] text-[var(--color-midnight)] px-4 py-1 text-[10px] font-bold uppercase tracking-widest shadow-glow">
-                                Most Popular
-                            </div>
-                            <h3 className="font-serif text-2xl text-white mb-2">
-                                Professional
-                            </h3>
-                            <p className="text-sm text-white/50 mb-8 font-light">
-                                For the established professional.
-                            </p>
-                            <div className="flex items-baseline gap-1 mb-8">
-                                <span className="text-5xl font-serif text-[var(--color-gold)]">
-                                    $59
-                                </span>
-                                <span className="text-sm text-white/40">/mo</span>
-                            </div>
-                            <ul className="space-y-4 mb-10 text-sm text-white/80 font-light">
-                                {[
-                                    "Unlimited Portfolio",
-                                    "Advanced Style Models",
-                                    "Social Automation Suite",
-                                    "Priority Access",
-                                ].map((item) => (
-                                    <li key={item} className="flex items-center gap-3">
-                                        <span className="material-symbols-outlined text-[var(--color-gold)] text-sm">
-                                            check_circle
-                                        </span>
-                                        {item}
-                                    </li>
-                                ))}
-                            </ul>
-                            <a
-                                className="block w-full py-4 bg-[var(--color-gold)] text-[var(--color-midnight)] text-center text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-[var(--color-midnight)] hover:shadow-glow transition-all"
-                                href="#"
-                            >
-                                Join Professional
-                            </a>
-                        </div>
-                        {/* Agency */}
-                        <div className="bg-[var(--color-midnight-card)]/50 backdrop-blur-sm border border-white/5 p-8 lg:p-10 hover:bg-[var(--color-midnight-card)] transition-colors duration-300">
-                            <h3 className="font-serif text-xl text-[var(--color-cream)] mb-2">
-                                Agency
-                            </h3>
-                            <p className="text-sm text-[var(--color-cream)]/50 mb-8 font-light">
-                                For brokerages and teams.
-                            </p>
-                            <div className="flex items-baseline gap-1 mb-8">
-                                <span className="text-4xl font-serif text-[var(--color-gold)]">
-                                    $199
-                                </span>
-                                <span className="text-sm text-[var(--color-cream)]/40">
-                                    /mo
-                                </span>
-                            </div>
-                            <ul className="space-y-4 mb-8 text-sm text-[var(--color-cream)]/70 font-light">
-                                <li className="flex items-center gap-3">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-gold)]" />
-                                    5+ Seats
-                                </li>
-                                <li className="flex items-center gap-3">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-gold)]" />
-                                    Custom Brand Voice
-                                </li>
-                                <li className="flex items-center gap-3">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-gold)]" />
-                                    API Integration
-                                </li>
-                            </ul>
-                            <a
-                                className="block w-full py-3 border border-white/10 text-center text-xs font-bold uppercase tracking-widest text-[var(--color-cream)] hover:bg-white hover:text-[var(--color-midnight)] transition-all"
-                                href="#"
-                            >
-                                Inquire Agency
-                            </a>
-                        </div>
+                        ))}
+                    </div>
+                    <p className="text-center text-sm text-[var(--color-cream)]/60 mb-10">If a generation fails, it costs nothing.</p>
+                    <div className="text-center">
+                        <Link href="/signup" className="inline-block px-10 py-4 border border-[var(--color-gold)]/40 text-[var(--color-gold)] text-xs font-bold uppercase tracking-widest hover:bg-[var(--color-gold)] hover:text-[var(--color-midnight)] transition-colors">
+                            Create an account
+                        </Link>
                     </div>
                 </div>
             </section>
@@ -308,8 +167,7 @@ export default function LandingPage() {
                         Ready to redefine your presence?
                     </h2>
                     <p className="text-lg text-white/60 font-light mb-12 max-w-2xl mx-auto">
-                        Join the vanguard of real estate professionals using AI to curate,
-                        not just create. Experience the difference of GenEstate.
+                        Create your first listing in a few minutes.
                     </p>
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
                         <Link
@@ -318,12 +176,6 @@ export default function LandingPage() {
                         >
                             Start Generating Now
                         </Link>
-                        <a
-                            className="text-sm font-medium text-white/60 hover:text-[var(--color-gold)] uppercase tracking-wider border-b border-transparent hover:border-[var(--color-gold)] pb-1 transition-all"
-                            href="#"
-                        >
-                            View Sample Works
-                        </a>
                     </div>
                 </div>
             </section>

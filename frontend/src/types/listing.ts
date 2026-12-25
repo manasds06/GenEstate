@@ -32,7 +32,17 @@ export interface ListingInput {
     style?: ListingStyle;
     tone?: ListingTone;
     neighborhood?: string;
-    property_type?: string;
+    property_type?: PropertyType;
+    agent_name?: string;
+    brokerage?: string;
+}
+
+export interface ChannelClaimCheck {
+    n_claims: number;
+    flagged_before: string[];
+    flagged_after: string[];
+    rewritten: boolean;
+    wording: { rule: string; severity: "violation" | "review"; text: string; why: string; source: string }[];
 }
 
 export interface RAGContextSummary {
@@ -48,7 +58,18 @@ export interface ListingOutput {
     email_body: string;
     key_selling_points: string[];
     rag_context: RAGContextSummary;
+    /** null when the check was off or could not run */
+    claim_check: Record<"mls" | "instagram" | "email", ChannelClaimCheck> | null;
 }
+
+export const PROPERTY_TYPE_LABELS = {
+    detached: "Detached",
+    "semi-detached": "Semi-detached",
+    townhouse: "Townhouse",
+    condo: "Condo",
+    multi_family: "Multi-family",
+} as const;
+export type PropertyType = keyof typeof PROPERTY_TYPE_LABELS;
 
 /* Display labels for enum dropdowns */
 export const STYLE_LABELS: Record<ListingStyle, string> = {

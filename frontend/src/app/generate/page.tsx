@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import Navbar from "@/components/layout/Navbar";
+import RequireAuth from "@/components/layout/RequireAuth";
 import { useAuth } from "@/lib/auth-context";
 import {
     ListingInput,
@@ -11,8 +11,10 @@ import {
     ListingTone,
     STYLE_LABELS,
     TONE_LABELS,
+    PropertyType,
+    PROPERTY_TYPE_LABELS,
 } from "@/types/listing";
-import { generateListing, saveListing, ApiError, SaveListingInput } from "@/lib/api";
+import { generateListing, saveListing, ApiError } from "@/lib/api";
 import MarketPulse from "@/components/MarketPulse";
 import StagingPanel, { StagedImage } from "@/components/generate/StagingPanel";
 import ResultsTabs from "@/components/generate/ResultsTabs";
@@ -20,26 +22,16 @@ type TabKey = "mls" | "instagram" | "email" | "keypoints" | "photos";
 
 
 export default function GeneratePage() {
-    const { user, loading: authLoading, logout, refreshUser } = useAuth();
-    const router = useRouter();
+    return (
+        <RequireAuth>
+            <GenerateForm />
+        </RequireAuth>
+    );
+}
 
-    // Auth guard — redirect to login if not authenticated
-    useEffect(() => {
-        if (!authLoading && !user) {
-            router.push("/login");
-        }
-    }, [authLoading, user, router]);
+function GenerateForm() {
+    const { refreshUser } = useAuth();
 
-    // Show nothing while checking auth
-    if (authLoading || !user) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-[var(--color-midnight)]">
-                <span className="material-symbols-outlined text-4xl text-[var(--color-gold)] animate-spin">
-                    progress_activity
-                </span>
-            </div>
-        );
-    }
     /* ---- form state ---- */
     const [address, setAddress] = useState("");
     const [price, setPrice] = useState("");
@@ -48,29 +40,40 @@ export default function GeneratePage() {
     const [bathrooms, setBathrooms] = useState("");
     const [features, setFeatures] = useState<string[]>([]);
     const [featureInput, setFeatureInput] = useState("");
+    const [propertyType, setPropertyType] = useState<PropertyType>("detached");
+    const [neighborhood, setNeighborhood] = useState("");
+    const [agentName, setAgentName] = useState("");
+    const [brokerage, setBrokerage] = useState("");
     const [style, setStyle] = useState<ListingStyle>(ListingStyle.LUXURY);
     const [tone, setTone] = useState<ListingTone>(ListingTone.PROFESSIONAL);
 
     /* ---- result state ---- */
     const [result, setResult] = useState<ListingOutput | null>(null);
+    /** What the current result was generated from; the form may have changed since. */
+    const [submitted, setSubmitted] = useState<ListingInput | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<TabKey>("mls");
     const [copied, setCopied] = useState(false);
     const [saved, setSaved] = useState(false);
     const [saving, setSaving] = useState(false);
+    const resultsRef = useRef<HTMLDivElement>(null);
+    const [resultError, setResultError] = useState<string | null>(null);
 
     /* ---- staging state ---- */
     const [stagingPhotos, setStagingPhotos] = useState<StagedImage[]>([]);
     const [stagingStyle, setStagingStyle] = useState("modern");
 
     /* ---- helpers ---- */
+    /** Features plus anything typed but not yet added with Enter. */
+    const allFeatures = () => {
+        const typed = featureInput.trim();
+        return typed && !features.includes(typed) && features.length < 20 ? [...features, typed] : features;
+    };
+
     const addFeature = () => {
-        const trimmed = featureInput.trim();
-        if (trimmed && !features.includes(trimmed) && features.length < 20) {
-            setFeatures([...features, trimmed]);
-            setFeatureInput("");
-        }
+        setFeatures(allFeatures());
+        setFeatureInput("");
     };
 
     const removeFeature = (f: string) =>
@@ -83,13 +86,15 @@ export default function GeneratePage() {
         }
     };
 
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+    const copyToClipboard = async (text: string) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setResultError("Your browser blocked copying. Select the text and copy it instead.");
+        }
     };
-
-
 
     /* ---- format price ---- */
     const formatPrice = (val: string | number) => {
@@ -98,50 +103,65 @@ export default function GeneratePage() {
         return num.toLocaleString("en-US");
     };
 
+    // The results open below a long form, so bring them into view.
+    useEffect(() => {
+        if (loading) resultsRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [loading]);
+
     /* ---- submit ---- */
     const handleGenerate = async () => {
-        if (!address || !price || !bedrooms || !bathrooms || !sqft) {
-            setError("Please fill in all required fields (address, price, bedrooms, bathrooms, sqft).");
+        const input: ListingInput = {
+            address: address.trim(),
+            price: Number(price),
+            bedrooms: Number(bedrooms),
+            bathrooms: Number(bathrooms),
+            sqft: Number(sqft),
+            features: allFeatures(),
+            style,
+            tone,
+            property_type: propertyType,
+            neighborhood: neighborhood.trim() || undefined,
+            agent_name: agentName.trim() || undefined,
+            brokerage: brokerage.trim() || undefined,
+        };
+
+        const problem =
+            !input.address || !price || !bedrooms || !bathrooms || !sqft
+                ? "Please fill in the address, price, bedrooms, bathrooms and square footage."
+                : input.address.length < 5
+                    ? "Please enter the full address, including the city."
+                    : input.price <= 0 || input.price > 1_000_000_000
+                        ? "Please enter a price between $1 and $1,000,000,000."
+                        : input.sqft < 100 || input.sqft > 1_000_000
+                            ? "Please enter a square footage between 100 and 1,000,000."
+                            : !Number.isInteger(input.bedrooms) || input.bedrooms < 0 || input.bedrooms > 20
+                                ? "Bedrooms must be a whole number from 0 to 20."
+                                : input.bathrooms < 0 || input.bathrooms > 20
+                                    ? "Bathrooms must be between 0 and 20."
+                                    : null;
+        if (problem) {
+            setError(problem);
             return;
         }
 
+        setFeatures(input.features ?? []);
+        setFeatureInput("");
         setLoading(true);
         setError(null);
         setResult(null);
+        setResultError(null);
         setSaved(false);
-
-        const input: ListingInput = {
-            address,
-            price: parseInt(price),
-            bedrooms: parseInt(bedrooms),
-            bathrooms: parseFloat(bathrooms),
-            sqft: parseInt(sqft),
-            features: features.length > 0 ? features : undefined,
-            style,
-            tone,
-        };
 
         try {
             const output = await generateListing(input);
             setResult(output);
+            setSubmitted(input);
             setActiveTab("mls");
             // Refresh user data to update credit balance in navbar
             refreshUser();
         } catch (err) {
-            if (err instanceof ApiError) {
-                if (err.status === 401) {
-                    logout();
-                    router.push("/login");
-                    return;
-                }
-                if (err.status === 402) {
-                    setError("You're out of credits! Upgrade your plan or purchase more credits to continue generating listings.");
-                } else {
-                    setError(`Generation failed (${err.status}): ${err.message}`);
-                }
-            } else {
-                setError("Something went wrong. Please try again.");
-            }
+            // An ended session is handled by RequireAuth, which goes to /login.
+            setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -176,18 +196,19 @@ export default function GeneratePage() {
     };
 
     const handleSave = async () => {
-        if (!result) return;
+        if (!result || !submitted) return;
         setSaving(true);
+        setResultError(null);
         try {
-            const payload: SaveListingInput = {
-                address,
-                price: parseInt(price),
-                bedrooms: parseInt(bedrooms),
-                bathrooms: parseFloat(bathrooms),
-                sqft: parseInt(sqft),
-                style,
-                tone,
-                features: features.length > 0 ? features : undefined,
+            await saveListing({
+                address: submitted.address,
+                price: submitted.price,
+                bedrooms: submitted.bedrooms,
+                bathrooms: submitted.bathrooms,
+                sqft: submitted.sqft,
+                style: submitted.style,
+                tone: submitted.tone,
+                features: submitted.features,
                 mls_description: result.mls_description,
                 instagram_caption: result.instagram_caption,
                 email_subject_line: result.email_subject_line,
@@ -199,11 +220,10 @@ export default function GeneratePage() {
                     style: p.style,
                     room_type: p.room_type,
                 })),
-            };
-            await saveListing(payload);
+            });
             setSaved(true);
-        } catch {
-            setError("Failed to save listing.");
+        } catch (err) {
+            setResultError(err instanceof ApiError ? err.message : "Failed to save listing.");
         } finally {
             setSaving(false);
         }
@@ -218,10 +238,6 @@ export default function GeneratePage() {
             <Navbar variant="app" />
 
             <main className="max-w-7xl mx-auto px-6 relative z-10">
-                {/* Market Pulse Sidebar — sticky, right side */}
-                <div className="hidden xl:block fixed top-28 right-6 w-72 z-20 max-h-[calc(100vh-8rem)] overflow-y-auto scrollbar-hide">
-                    <MarketPulse address={address} />
-                </div>
                 {/* ===== STEP 1: PROPERTY ADDRESS ===== */}
                 <section className="min-h-[90vh] flex flex-col justify-center border-b border-[rgba(255,255,255,0.08)] relative pt-20">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center h-full">
@@ -232,7 +248,7 @@ export default function GeneratePage() {
                                     Step 1
                                 </span>
                             </div>
-                            <h2 className="text-7xl lg:text-8xl font-serif font-thin leading-[0.9] text-[var(--color-cream)]">
+                            <h2 className="text-4xl sm:text-7xl lg:text-8xl font-serif font-thin leading-[0.9] text-[var(--color-cream)]">
                                 PROPERTY <br />
                                 <span className="italic font-normal text-[var(--color-cream-muted)]">
                                     ADDRESS.
@@ -251,36 +267,9 @@ export default function GeneratePage() {
                                 />
                             </div>
                         </div>
-                        <div className="lg:col-span-7 relative h-[600px] w-full">
-                            <div className="absolute inset-0 z-0">
-                                <div className="h-full w-full dark-container rounded overflow-hidden relative group">
-                                    <img
-                                        alt="Atmospheric Architecture"
-                                        className="w-full h-full object-cover opacity-50 grayscale group-hover:grayscale-0 transition-all duration-1000 ease-in-out"
-                                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuDseo1eiRfRpwrLZntjEllc-wdDKfILY4LI0IaEZrXRh6ei2LsRj0um5Q828cG1Feu7s2fgfi-a3AhI3cfQ8vfaf_VW7xoZlDvAXUODSZqJj5CgbaKyfVGCxqxMSqi66dZki6CDJFXbekHhbs7wa7V5E2kwylcringzSEH0ZV-thl_EJAmHDymfrchbK2z2E8Xc2YV0jaZ3aOnWqrr-EhdGmWAwb-Xd7cBv9IkiVWFFbWwSg3fuJUPctYaqhxIdVLVMUGCuIblVRms7"
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-midnight)] via-transparent to-transparent opacity-90" />
-                                    <div className="absolute bottom-12 left-12 right-12">
-                                        <p className="text-[10px] uppercase tracking-widest text-[var(--color-gold)] mb-3 flex items-center gap-2">
-                                            <span className="material-symbols-outlined text-sm">
-                                                auto_awesome
-                                            </span>
-                                            AI Analysis
-                                        </p>
-                                        <p className="font-serif text-3xl font-light italic leading-snug text-white/90">
-                                            &quot;Analyze property highlights to generate
-                                            high-converting marketing copy.&quot;
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
+                        <div className="lg:col-span-5 lg:col-start-8">
+                            <MarketPulse address={address} />
                         </div>
-                    </div>
-                    <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-4 opacity-50">
-                        <span className="text-[9px] uppercase tracking-[0.3em]">
-                            Scroll
-                        </span>
-                        <div className="scroll-line" />
                     </div>
                 </section>
 
@@ -318,7 +307,7 @@ export default function GeneratePage() {
                                     Step 2
                                 </span>
                             </div>
-                            <h2 className="text-7xl font-serif font-thin leading-tight text-[var(--color-cream)]">
+                            <h2 className="text-4xl sm:text-7xl font-serif font-thin leading-tight text-[var(--color-cream)]">
                                 SPECIFICATIONS.
                             </h2>
                             <div className="grid grid-cols-2 gap-12 pt-8 border-t border-white/10">
@@ -391,7 +380,7 @@ export default function GeneratePage() {
                             <span className="text-[10px] font-medium tracking-[0.4em] uppercase text-[var(--color-gold)]">
                                 Step 3
                             </span>
-                            <h2 className="text-6xl md:text-8xl font-serif font-thin leading-tight text-[var(--color-cream)]">
+                            <h2 className="text-4xl sm:text-6xl md:text-8xl font-serif font-thin leading-tight text-[var(--color-cream)]">
                                 MARKETING{" "}
                                 <span className="italic text-[var(--color-gold)]">
                                     PREFERENCES
@@ -482,7 +471,30 @@ export default function GeneratePage() {
                                     </div>
                                 </div>
                             </div>
+
+                            <TextField label="Neighbourhood (optional)" value={neighborhood} onChange={setNeighborhood} placeholder="Erin Mills" />
+                            <div className="space-y-2 text-left">
+                                <label htmlFor="property-type" className="text-[10px] uppercase tracking-widest text-[var(--color-cream-muted)]">
+                                    Property Type
+                                </label>
+                                <select
+                                    id="property-type"
+                                    value={propertyType}
+                                    onChange={(e) => setPropertyType(e.target.value as PropertyType)}
+                                    className={FIELD_CLASS}
+                                >
+                                    {Object.entries(PROPERTY_TYPE_LABELS).map(([val, label]) => (
+                                        <option key={val} value={val}>{label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <TextField label="Your registered name" value={agentName} onChange={setAgentName} placeholder="[Agent Name]" />
+                            <TextField label="Brokerage" value={brokerage} onChange={setBrokerage} placeholder="[Brokerage]" />
                         </div>
+                        <p className="text-xs text-[var(--color-cream-muted)]/70 max-w-xl mx-auto">
+                            Ontario requires the brokerage&apos;s registered name on every ad. Leave these
+                            empty and the copy keeps a placeholder for you to fill in.
+                        </p>
 
                     </div>
                 </section>
@@ -529,24 +541,21 @@ export default function GeneratePage() {
 
                     {/* Error message */}
                     {error && (
-                        <div className="mt-2 p-4 border border-red-500/30 bg-red-500/10 rounded-sm text-red-400 text-sm max-w-xl">
+                        <div role="alert" className="mt-2 p-4 border border-red-500/30 bg-red-500/10 rounded-sm text-red-400 text-sm max-w-xl">
                             {error}
                         </div>
                     )}
                 </div>
 
                 {/* ===== RESULTS ===== */}
-                {(result || loading) && (
+                <div ref={resultsRef} className="scroll-mt-24" />
+                {(loading || (result && submitted)) && (
                     <ResultsTabs
-                        result={result!}
+                        result={result}
+                        input={submitted}
+                        error={resultError}
                         activeTab={activeTab}
                         onTabChange={setActiveTab}
-                        address={address}
-                        price={price}
-                        sqft={sqft}
-                        bedrooms={bedrooms}
-                        bathrooms={bathrooms}
-                        formatPrice={formatPrice}
                         stagingPhotos={stagingPhotos}
                         loading={loading}
                         tabs={tabs}
@@ -560,5 +569,29 @@ export default function GeneratePage() {
                 )}
             </main>
         </div>
+    );
+}
+
+const FIELD_CLASS =
+    "w-full bg-[#111620] border border-white/10 text-[var(--color-cream)] py-3 px-4 rounded-sm focus:border-[var(--color-gold)] focus:ring-0 focus:outline-none";
+
+function TextField({ label, value, onChange, placeholder }: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    placeholder: string;
+}) {
+    return (
+        <label className="block space-y-2 text-left">
+            <span className="text-[10px] uppercase tracking-widest text-[var(--color-cream-muted)]">{label}</span>
+            <input
+                type="text"
+                maxLength={200}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder={placeholder}
+                className={`${FIELD_CLASS} placeholder:text-white/20`}
+            />
+        </label>
     );
 }

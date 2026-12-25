@@ -150,13 +150,6 @@ export default function ProfilePage() {
                                         {tierLabel(user.subscription_tier)}
                                     </p>
                                 </div>
-                                <Link
-                                    href="/#pricing"
-                                    className="text-[10px] uppercase tracking-widest text-[var(--color-gold)] hover:text-white transition-colors flex items-center gap-1"
-                                >
-                                    Upgrade
-                                    <span className="material-symbols-outlined text-xs">arrow_forward</span>
-                                </Link>
                             </div>
                             <div className="px-8 py-5 flex justify-between items-center">
                                 <div>

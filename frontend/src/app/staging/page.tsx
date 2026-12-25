@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Navbar from "@/components/layout/Navbar";
+import RequireAuth from "@/components/layout/RequireAuth";
 import { useAuth } from "@/lib/auth-context";
 import { generateStaging, StagingJobResponse, ApiError } from "@/lib/api";
 import { STAGING_STYLES } from "@/lib/constants";
@@ -13,16 +12,15 @@ import { STAGING_STYLES } from "@/lib/constants";
 // =============================================================================
 
 export default function StagingPage() {
-    const { user, loading: authLoading, refreshUser } = useAuth();
-    const router = useRouter();
+    return (
+        <RequireAuth>
+            <StagingTool />
+        </RequireAuth>
+    );
+}
 
-    // Auth guard
-    useEffect(() => {
-        if (!authLoading && !user) {
-            router.push("/login");
-        }
-    }, [authLoading, user, router]);
-
+function StagingTool() {
+    const { refreshUser } = useAuth();
     // --- State ---
     const [phase, setPhase] = useState<"upload" | "configure" | "generating" | "result">("upload");
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -35,17 +33,6 @@ export default function StagingPage() {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const sliderRef = useRef<HTMLDivElement>(null);
     const isDraggingSlider = useRef(false);
-
-    // Loading state
-    if (authLoading || !user) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-[var(--color-midnight)]">
-                <span className="material-symbols-outlined text-4xl text-[var(--color-gold)] animate-spin">
-                    progress_activity
-                </span>
-            </div>
-        );
-    }
 
     // ==========================================================================
     // FILE HANDLING
@@ -137,28 +124,28 @@ export default function StagingPage() {
         };
     }, [handleSliderMouseMove, handleSliderMouseUp]);
 
-    // Touch support for slider
-    const handleSliderTouchMove = useCallback((e: TouchEvent) => {
-        if (!sliderRef.current) return;
-        const touch = e.touches[0];
-        const rect = sliderRef.current.getBoundingClientRect();
-        const x = Math.max(0, Math.min(touch.clientX - rect.left, rect.width));
-        setSliderPos((x / rect.width) * 100);
-    }, []);
-
     // ==========================================================================
     // DOWNLOAD
     // ==========================================================================
 
-    const handleDownload = () => {
+    const handleDownload = async () => {
         if (!result?.generated_image_url) return;
-        const a = document.createElement("a");
-        a.href = result.generated_image_url;
-        a.download = `staged-${result.detected_room_type?.toLowerCase().replace(/\s+/g, "-") || "room"}-${result.style}.jpg`;
-        a.target = "_blank";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        // The image is on another domain, where browsers ignore the download
+        // attribute, so fetch it and save the copy.
+        const extension = result.generated_image_url.split(".").at(-1);
+        const name = `staged-${result.detected_room_type?.toLowerCase().replace(/\s+/g, "-") || "room"}-${result.style}.${extension}`;
+        try {
+            const res = await fetch(result.generated_image_url);
+            if (!res.ok) throw new Error();
+            const url = URL.createObjectURL(await res.blob());
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = name;
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch {
+            window.open(result.generated_image_url, "_blank", "noopener");
+        }
     };
 
     // ==========================================================================
@@ -203,7 +190,7 @@ export default function StagingPage() {
                 </div>
 
                 {/* Progress Steps */}
-                <div className="flex items-center justify-center gap-4 mb-12">
+                <div className="flex items-center justify-center gap-2 sm:gap-4 mb-12">
                     {[
                         { key: "upload", label: "Upload", icon: "cloud_upload" },
                         { key: "configure", label: "Style", icon: "palette" },
@@ -214,10 +201,10 @@ export default function StagingPage() {
                         const stepIdx = phases.indexOf(step.key);
                         const isActive = stepIdx <= currentIdx;
                         return (
-                            <div key={step.key} className="flex items-center gap-4">
+                            <div key={step.key} className="flex items-center gap-2 sm:gap-4">
                                 {i > 0 && (
                                     <div
-                                        className={`w-12 h-px transition-colors duration-500 ${isActive ? "bg-[var(--color-gold)]" : "bg-white/10"
+                                        className={`w-4 sm:w-12 h-px transition-colors duration-500 ${isActive ? "bg-[var(--color-gold)]" : "bg-white/10"
                                             }`}
                                     />
                                 )}
@@ -246,7 +233,7 @@ export default function StagingPage() {
 
                 {/* Error Banner */}
                 {error && (
-                    <div className="mb-8 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3 max-w-2xl mx-auto">
+                    <div role="alert" className="mb-8 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3 max-w-2xl mx-auto">
                         <span className="material-symbols-outlined text-red-400 text-lg mt-0.5">
                             error
                         </span>
@@ -519,19 +506,13 @@ export default function StagingPage() {
 
                             {/* Before (original) — clipped by slider */}
                             <div
-                                className="absolute inset-0 overflow-hidden"
-                                style={{ width: `${sliderPos}%` }}
+                                className="absolute inset-0"
+                                style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
                             >
                                 <img
                                     src={previewUrl}
                                     alt="Original room"
                                     className="absolute inset-0 w-full h-full object-cover"
-                                    style={{
-                                        width: sliderRef.current
-                                            ? `${sliderRef.current.offsetWidth}px`
-                                            : "100vw",
-                                        maxWidth: "none",
-                                    }}
                                     draggable={false}
                                 />
                             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 
 interface NavbarProps {
@@ -11,6 +11,7 @@ interface NavbarProps {
 export default function Navbar({ variant = "landing" }: NavbarProps) {
     const { user, logout } = useAuth();
     const pathname = usePathname();
+    const router = useRouter();
 
     const navLinks = [
         { href: "/", label: "Dashboard" },
@@ -24,7 +25,7 @@ export default function Navbar({ variant = "landing" }: NavbarProps) {
 
     if (variant === "app") {
         return (
-            <header className="fixed top-0 left-0 w-full z-50 px-8 py-6 flex justify-between items-center text-white bg-gradient-to-b from-black/80 to-transparent">
+            <header className="fixed top-0 left-0 w-full z-50 px-4 md:px-8 py-3 md:py-5 flex flex-wrap gap-y-3 justify-between items-center text-white bg-[var(--color-midnight)]/95 backdrop-blur border-b border-white/5">
                 <Link href="/" className="flex items-center gap-4 group cursor-pointer">
                     <span className="material-symbols-outlined text-[var(--color-gold)] font-thin text-3xl">
                         lens_blur
@@ -33,8 +34,8 @@ export default function Navbar({ variant = "landing" }: NavbarProps) {
                         GenEstate
                     </span>
                 </Link>
-                <div className="flex items-center gap-12">
-                    <nav className="hidden md:flex gap-10 text-[10px] font-medium uppercase tracking-[0.25em]">
+                <div className="contents md:flex items-center gap-12">
+                    <nav className="order-last md:order-none w-full md:w-auto flex justify-between md:gap-10 text-[10px] font-medium uppercase tracking-widest md:tracking-[0.25em]">
                         {navLinks.map((link) => (
                             <Link
                                 key={link.href}
@@ -69,7 +70,7 @@ export default function Navbar({ variant = "landing" }: NavbarProps) {
                             <button
                                 onClick={() => {
                                     logout();
-                                    window.location.href = "/";
+                                    router.push("/");
                                 }}
                                 className="text-[var(--color-cream-muted)] hover:text-red-400 transition-colors"
                                 title="Log out"
@@ -96,15 +97,9 @@ export default function Navbar({ variant = "landing" }: NavbarProps) {
                 <nav className="hidden md:flex items-center gap-10">
                     <a
                         className="text-sm font-medium text-[var(--color-cream)]/70 transition-colors hover:text-[var(--color-gold)] tracking-wide"
-                        href="#"
-                    >
-                        Blog
-                    </a>
-                    <a
-                        className="text-sm font-medium text-[var(--color-cream)]/70 transition-colors hover:text-[var(--color-gold)] tracking-wide"
                         href="#features"
                     >
-                        Solutions
+                        Features
                     </a>
                     <a
                         className="text-sm font-medium text-[var(--color-cream)]/70 transition-colors hover:text-[var(--color-gold)] tracking-wide"
@@ -125,7 +120,7 @@ export default function Navbar({ variant = "landing" }: NavbarProps) {
                             <button
                                 onClick={() => {
                                     logout();
-                                    window.location.href = "/";
+                                    router.push("/");
                                 }}
                                 className="text-[11px] font-semibold text-[var(--color-cream-muted)] uppercase tracking-wider hover:text-red-400 transition-colors"
                             >

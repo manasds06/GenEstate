@@ -143,6 +143,7 @@ export interface MarketInsights {
 // =============================================================================
 
 export interface MarketSourceStatus {
+    enabled: boolean;
     last_refresh: string | null;
     chunks: number;
     stale: boolean;

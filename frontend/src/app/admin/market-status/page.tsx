@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
 import {
+    ApiError,
     fetchMarketStatus,
     refreshMarketData,
     MarketDataStatus,
@@ -56,6 +57,7 @@ export default function MarketDataPage() {
 
     const [status, setStatus] = useState<MarketDataStatus | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadedAt, setLoadedAt] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [refreshing, setRefreshing] = useState(false);
     const [lastRefreshResult, setLastRefreshResult] = useState<Record<
@@ -68,18 +70,18 @@ export default function MarketDataPage() {
         if (!authLoading && !user) router.push("/login");
     }, [authLoading, user, router]);
 
-    const loadStatus = useCallback(async () => {
-        try {
-            setLoading(true);
-            const data = await fetchMarketStatus();
-            setStatus(data);
-            setError(null);
-        } catch {
-            setError("Unable to reach the server.");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+    const loadStatus = useCallback(
+        () =>
+            fetchMarketStatus()
+                .then((data) => {
+                    setStatus(data);
+                    setLoadedAt(Date.now());
+                    setError(null);
+                })
+                .catch((err) => setError(err instanceof ApiError ? err.message : "Unable to load the data sources."))
+                .finally(() => setLoading(false)),
+        [],
+    );
 
     useEffect(() => {
         if (user) loadStatus();
@@ -93,8 +95,8 @@ export default function MarketDataPage() {
             const result = await refreshMarketData();
             setLastRefreshResult(result.results);
             await loadStatus();
-        } catch {
-            setError("Refresh failed. Check the server logs.");
+        } catch (err) {
+            setError(err instanceof ApiError ? err.message : "Refresh failed. Check the server logs.");
         } finally {
             setRefreshing(false);
         }
@@ -103,7 +105,7 @@ export default function MarketDataPage() {
     // Helpers
     const timeAgo = (iso: string | null): string => {
         if (!iso) return "Never";
-        const diff = Date.now() - new Date(iso).getTime();
+        const diff = loadedAt - new Date(iso).getTime();
         const mins = Math.floor(diff / 60_000);
         if (mins < 1) return "Just now";
         if (mins < 60) return `${mins}m ago`;
@@ -144,15 +146,15 @@ export default function MarketDataPage() {
                             Live Data Sources
                         </h1>
                         <p className="mt-3 text-sm text-[var(--color-cream-muted)] max-w-md font-light leading-relaxed">
-                            Real-time market data feeds powering your listing
-                            descriptions and virtual staging context.
+                            Market data that listing descriptions may quote.
+                            Sources that are switched off are not shown.
                         </p>
                     </div>
 
                     {/* Refresh button */}
                     <button
                         onClick={handleRefresh}
-                        disabled={refreshing || loading}
+                        disabled={refreshing || loading || !status}
                         className="btn-gold px-6 py-3 rounded-sm text-xs uppercase tracking-[0.2em] font-bold flex items-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed self-start md:self-auto"
                     >
                         <span
@@ -219,7 +221,7 @@ export default function MarketDataPage() {
                     <div className="space-y-6">
                         {SOURCES.map((src) => {
                             const s = status.sources[src.key];
-                            if (!s) return null;
+                            if (!s?.enabled) return null;
 
                             const fresh = !s.stale && s.last_refresh !== null;
                             const never = s.last_refresh === null;

@@ -1,22 +1,26 @@
 "use client";
 
 import { STAGING_STYLES } from "@/lib/constants";
-import { generateStaging, StagingJobResponse } from "@/lib/api";
+import { ApiError, generateStaging } from "@/lib/api";
 
 // =============================================================================
 // TYPES
 // =============================================================================
 
 export interface StagedImage {
+    id: string;
     file: File;
     preview: string;
     original_url: string;
     staged_url: string;
     style: string;
     room_type: string;
-    status: "idle" | "staging" | "done" | "error";
+    status: "idle" | "staging" | "done" | "error" | "invalid";
     error?: string;
 }
+
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES = 10 * 1024 * 1024;
 
 interface StagingPanelProps {
     stagingPhotos: StagedImage[];
@@ -37,6 +41,59 @@ export default function StagingPanel({
     setStagingStyle,
     refreshUser,
 }: StagingPanelProps) {
+    const addFiles = (files: File[]) =>
+        setStagingPhotos((prev) => [
+            ...prev,
+            ...files.map((file): StagedImage => {
+                const problem = !IMAGE_TYPES.includes(file.type)
+                    ? "Use a JPEG, PNG or WebP photo"
+                    : file.size > MAX_BYTES
+                        ? "Photo is over 10MB"
+                        : undefined;
+                return {
+                    id: crypto.randomUUID(),
+                    file,
+                    preview: URL.createObjectURL(file),
+                    original_url: "",
+                    staged_url: "",
+                    style: "",
+                    room_type: "",
+                    status: problem ? "invalid" : "idle",
+                    error: problem,
+                };
+            }),
+        ]);
+
+    const update = (id: string, changes: Partial<StagedImage>) =>
+        setStagingPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, ...changes } : p)));
+
+    const waiting = stagingPhotos.filter((p) => p.status === "idle" || p.status === "error");
+    const busy = stagingPhotos.some((p) => p.status === "staging");
+
+    const stageAll = async () => {
+        for (const photo of waiting) {
+            update(photo.id, { status: "staging", error: undefined });
+            try {
+                const res = await generateStaging(photo.file, stagingStyle);
+                update(photo.id, {
+                    status: "done",
+                    original_url: res.original_image_url,
+                    staged_url: res.generated_image_url || "",
+                    room_type: res.detected_room_type || "Room",
+                    style: res.style,
+                });
+            } catch (err) {
+                update(photo.id, {
+                    status: "error",
+                    error: err instanceof ApiError ? err.message : "Staging failed. Please try again.",
+                });
+                // No credits or no quota: the remaining photos would fail the same way.
+                if (err instanceof ApiError && [0, 401, 402, 429].includes(err.status)) break;
+            }
+        }
+        refreshUser();
+    };
+
     return (
         <section className="min-h-screen flex flex-col justify-center border-b border-[rgba(255,255,255,0.08)]">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-24 items-start">
@@ -49,7 +106,7 @@ export default function StagingPanel({
                                 Step 4 — Optional
                             </span>
                         </div>
-                        <h2 className="text-7xl font-serif font-thin leading-tight text-[var(--color-cream)]">
+                        <h2 className="text-4xl sm:text-7xl font-serif font-thin leading-tight text-[var(--color-cream)]">
                             VIRTUAL{" "}
                             <span className="italic text-[var(--color-cream-muted)]">
                                 STAGING.
@@ -106,28 +163,16 @@ export default function StagingPanel({
                         onDragOver={(e) => { e.preventDefault(); }}
                         onDrop={(e) => {
                             e.preventDefault();
-                            const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith("image/"));
-                            const newPhotos: StagedImage[] = files.map(f => ({
-                                file: f, preview: URL.createObjectURL(f),
-                                original_url: "", staged_url: "", style: stagingStyle, room_type: "",
-                                status: "idle" as const,
-                            }));
-                            setStagingPhotos(prev => [...prev, ...newPhotos]);
+                            addFiles(Array.from(e.dataTransfer.files));
                         }}
                         className="border-2 border-dashed border-white/15 hover:border-[var(--color-gold)]/50 rounded-xl p-12 text-center transition-all duration-300 cursor-pointer bg-white/[0.02] hover:bg-white/[0.04]"
                         onClick={() => {
                             const input = document.createElement("input");
                             input.type = "file";
-                            input.accept = "image/*";
+                            input.accept = IMAGE_TYPES.join(",");
                             input.multiple = true;
                             input.onchange = (e) => {
-                                const files = Array.from((e.target as HTMLInputElement).files || []);
-                                const newPhotos: StagedImage[] = files.map(f => ({
-                                    file: f, preview: URL.createObjectURL(f),
-                                    original_url: "", staged_url: "", style: stagingStyle, room_type: "",
-                                    status: "idle" as const,
-                                }));
-                                setStagingPhotos(prev => [...prev, ...newPhotos]);
+                                addFiles(Array.from((e.target as HTMLInputElement).files || []));
                             };
                             input.click();
                         }}
@@ -152,7 +197,7 @@ export default function StagingPanel({
                         <div className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
                                 {stagingPhotos.map((photo, i) => (
-                                    <div key={i} className="relative group rounded-xl overflow-hidden border border-white/10">
+                                    <div key={photo.id} className="relative group rounded-xl overflow-hidden border border-white/10">
                                         <img src={photo.staged_url || photo.preview} alt={`Room ${i + 1}`} className="w-full aspect-[4/3] object-cover" />
                                         {photo.status === "staging" && (
                                             <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2">
@@ -165,14 +210,14 @@ export default function StagingPanel({
                                                 <span className="material-symbols-outlined text-sm text-white">check</span>
                                             </div>
                                         )}
-                                        {photo.status === "error" && (
+                                        {(photo.status === "error" || photo.status === "invalid") && (
                                             <div className="absolute bottom-0 left-0 right-0 bg-red-500/80 px-2 py-1 text-xs text-white">{photo.error || "Failed"}</div>
                                         )}
                                         {photo.room_type && (
                                             <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-sm px-2 py-1 rounded text-[10px] text-[var(--color-gold)] uppercase tracking-wider">{photo.room_type}</div>
                                         )}
                                         <button
-                                            onClick={(e) => { e.stopPropagation(); setStagingPhotos(prev => prev.filter((_, j) => j !== i)); }}
+                                            onClick={(e) => { e.stopPropagation(); setStagingPhotos(prev => prev.filter((p) => p.id !== photo.id)); }}
                                             className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-black/60 rounded-full p-1 transition-opacity"
                                         >
                                             <span className="material-symbols-outlined text-sm text-white">close</span>
@@ -182,36 +227,15 @@ export default function StagingPanel({
                             </div>
 
                             {/* Stage All button */}
-                            {stagingPhotos.some(p => p.status === "idle") && (
+                            {waiting.length > 0 && (
                                 <div className="flex justify-center">
                                     <button
-                                        onClick={async () => {
-                                            for (let i = 0; i < stagingPhotos.length; i++) {
-                                                if (stagingPhotos[i].status !== "idle") continue;
-                                                setStagingPhotos(prev => prev.map((p, j) => j === i ? { ...p, status: "staging" } : p));
-                                                try {
-                                                    const res = await generateStaging(stagingPhotos[i].file, stagingStyle);
-                                                    if (res.status === "completed" && res.generated_image_url) {
-                                                        setStagingPhotos(prev => prev.map((p, j) => j === i ? {
-                                                            ...p,
-                                                            status: "done",
-                                                            original_url: res.original_image_url || p.preview,
-                                                            staged_url: res.generated_image_url || "",
-                                                            room_type: res.detected_room_type || "Room",
-                                                        } : p));
-                                                    } else {
-                                                        setStagingPhotos(prev => prev.map((p, j) => j === i ? { ...p, status: "error", error: res.error_message || "Staging failed" } : p));
-                                                    }
-                                                } catch {
-                                                    setStagingPhotos(prev => prev.map((p, j) => j === i ? { ...p, status: "error", error: "Network error" } : p));
-                                                }
-                                            }
-                                            refreshUser();
-                                        }}
+                                        onClick={stageAll}
+                                        disabled={busy}
                                         className="inline-flex items-center gap-3 px-10 py-4 bg-[var(--color-gold)] text-[var(--color-midnight)] font-bold text-xs uppercase tracking-widest rounded-sm hover:bg-white transition-colors shadow-lg"
                                     >
                                         <span className="material-symbols-outlined text-base">auto_awesome</span>
-                                        Stage All Photos
+                                        {busy ? "Staging..." : waiting.some((p) => p.status === "error") ? "Try Again" : "Stage All Photos"}
                                     </button>
                                 </div>
                             )}

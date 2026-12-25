@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
-import { fetchMarketInsights, MarketInsights } from "@/lib/api";
+import { ApiError, fetchMarketInsights, MarketInsights } from "@/lib/api";
 import RatesCard from "@/components/market/RatesCard";
 import CreaStats from "@/components/market/CreaStats";
 import AreaSelector from "@/components/market/AreaSelector";
@@ -28,40 +28,28 @@ export default function MarketAnalyticsPage() {
         if (!authLoading && !user) router.push("/login");
     }, [authLoading, user, router]);
 
-    const loadData = useCallback(
-        async (area?: string) => {
-            try {
-                setLoading(true);
-                const result = await fetchMarketInsights(area || undefined);
+    // Load rates, then the chosen area. The first area is picked once areas are known.
+    useEffect(() => {
+        if (!user) return;
+        let current = true;
+        fetchMarketInsights(selectedArea || undefined)
+            .then((result) => {
+                if (!current) return; // a newer area was picked meanwhile
                 setData(result);
                 setError(null);
-
-                // Auto-select first area if none selected
-                if (
-                    !area &&
-                    result.available_areas.length > 0 &&
-                    !selectedArea
-                ) {
-                    setSelectedArea(result.available_areas[0]);
-                }
-            } catch {
-                setError("Unable to load market data.");
-            } finally {
-                setLoading(false);
-            }
-        },
-        [selectedArea]
-    );
-
-    // Initial load
-    useEffect(() => {
-        if (user) loadData();
-    }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    // Reload when area changes
-    useEffect(() => {
-        if (user && selectedArea) loadData(selectedArea);
-    }, [selectedArea, user]); // eslint-disable-line react-hooks/exhaustive-deps
+                if (!selectedArea && result.available_areas.length) setSelectedArea(result.available_areas[0]);
+            })
+            .catch((err) => {
+                if (current) setError(err instanceof ApiError ? err.message : "Unable to load market data.");
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+        return () => {
+            current = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id, selectedArea]);
 
     if (authLoading || !user) {
         return (
@@ -94,8 +82,8 @@ export default function MarketAnalyticsPage() {
                         GTA Market Pulse
                     </h1>
                     <p className="mt-3 text-sm text-[var(--color-cream-muted)] max-w-lg font-light leading-relaxed">
-                        Live interest rates and regional market data to help you
-                        price homes accurately and write compelling listings.
+                        Bank of Canada interest rates, and where to find official
+                        sales figures for your area.
                     </p>
                 </div>
 
@@ -116,7 +104,8 @@ export default function MarketAnalyticsPage() {
                 )}
 
                 {/* Section 3: Area Explorer */}
-                <section>
+                {data && data.available_areas.length === 0 && <OfficialReports />}
+                {data && data.available_areas.length > 0 && <section>
                     <div className="flex items-center justify-between mb-8">
                         <div className="flex items-center gap-3">
                             <span className="material-symbols-outlined text-purple-400">
@@ -155,15 +144,39 @@ export default function MarketAnalyticsPage() {
                             </p>
                         </div>
                     )}
-                </section>
+                </section>}
 
                 {/* Footer note */}
                 <div className="mt-16 text-center">
                     <p className="text-[10px] uppercase tracking-[0.3em] text-[var(--color-cream-muted)] opacity-40">
-                        Data sources: Bank of Canada Valet API · CREA National Stats · TRREB MarketWatch
+                        Source: Bank of Canada{data?.national_stats && " · CREA"}{!!data?.available_areas.length && " · TRREB"}
                     </p>
                 </div>
             </main>
         </div>
+    );
+}
+
+/** Shown instead of area figures, which need the boards' permission to republish. */
+function OfficialReports() {
+    const reports = [
+        { name: "TRREB Market Watch", desc: "Monthly GTA sales, prices and days on market by area", href: "https://trreb.ca/market-data/market-watch/" },
+        { name: "CREA housing statistics", desc: "National sales, average prices and the MLS® Home Price Index", href: "https://stats.crea.ca/en-CA/" },
+    ];
+    return (
+        <section>
+            <h2 className="mb-8 text-xs font-bold uppercase tracking-[0.25em] text-[var(--color-cream-muted)]">
+                Sales figures for your area
+            </h2>
+            <div className="grid md:grid-cols-2 gap-6">
+                {reports.map((r) => (
+                    <a key={r.name} href={r.href} target="_blank" rel="noreferrer"
+                        className="block bg-[#111620] border border-white/5 hover:border-[var(--color-gold)]/40 rounded-sm p-8 transition-colors">
+                        <span className="block text-[var(--color-cream)] font-semibold mb-2">{r.name}</span>
+                        <span className="block text-sm text-[var(--color-cream-muted)]">{r.desc}</span>
+                    </a>
+                ))}
+            </div>
+        </section>
     );
 }
