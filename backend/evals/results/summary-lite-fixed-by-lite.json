@@ -1,0 +1,39 @@
+{
+  "tag": "lite-fixed-by-lite",
+  "generator_model": "gemini-3.5-flash-lite",
+  "judge_model": "gemini-3.1-pro-preview",
+  "n_properties": 15,
+  "n_outputs": 45,
+  "n_claims": 583,
+  "n_placeholders_excluded": 46,
+  "flagged_rate": 0.024013722126929673,
+  "flagged_rate_ci95": [
+    0.011666666666666667,
+    0.04
+  ],
+  "outputs_with_any_flag": 0.24444444444444444,
+  "verdicts": {
+    "supported": 569,
+    "unsupported": 14
+  },
+  "flagged_by_kind": {
+    "other": 7,
+    "property": 3,
+    "market": 1,
+    "location": 3
+  },
+  "by_channel": {
+    "mls": {
+      "flagged_rate": 0.04020100502512563,
+      "outputs_with_any_flag": 0.3333333333333333
+    },
+    "instagram": {
+      "flagged_rate": 0.005076142131979695,
+      "outputs_with_any_flag": 0.06666666666666667
+    },
+    "email": {
+      "flagged_rate": 0.026737967914438502,
+      "outputs_with_any_flag": 0.3333333333333333
+    }
+  }
+}

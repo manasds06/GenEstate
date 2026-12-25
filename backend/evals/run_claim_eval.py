@@ -120,9 +120,8 @@ async def retry(fn, *a, tries=4, **kw):
 
 
 def facts_for(listing: ListingInput) -> str:
-    """Exactly what the generator showed the model as facts."""
-    return (generator._format_property_data(listing)
-            + "\n\n[CURRENT MARKET DATA]\n" + market_snapshot())
+    """The same facts the app's own check uses."""
+    return generator.check_facts(listing, "\n\n[CURRENT MARKET DATA]\n" + market_snapshot())
 
 
 async def generate_all(props, out: Path, conc: int) -> list[dict]:

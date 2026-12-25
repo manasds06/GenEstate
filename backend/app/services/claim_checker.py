@@ -29,6 +29,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 from app.models.listing import ListingInput
+from app.services.gemini import warn_if_rerouted
 
 logger = logging.getLogger("genestate.claim_checker")
 
@@ -224,6 +225,7 @@ async def judge_claims(copy: str, facts: str, *, client, model: str) -> list[Cla
             response_schema=JUDGE_SCHEMA,
         ),
     )
+    warn_if_rerouted(model, resp)
     data = json.loads(resp.text)
     return [
         Claim(text=c["text"], kind=c["kind"], verdict=c["verdict"],

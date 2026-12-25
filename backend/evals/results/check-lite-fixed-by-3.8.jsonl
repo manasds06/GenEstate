@@ -1,0 +1,45 @@
+{"id": "p17", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 6.7, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p17", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 8.6, "n_claims": 10, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p17", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 4.5, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p19", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 6.9, "n_claims": 15, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p19", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 10.0, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p19", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.8, "n_claims": 15, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p18", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 5.7, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p18", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 8.1, "n_claims": 11, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p18", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 10.7, "n_claims": 10, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p16", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 10.6, "n_claims": 12, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p16", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 10.1, "n_claims": 12, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p16", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 8.6, "n_claims": 12, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p21", "channel": "mls", "checker": "gemini-3.8-flash", "changed": true, "seconds": 30.4, "n_claims": 13, "flagged_before": ["open-concept layout"], "flagged_after": [], "rewritten": true, "wording": []}
+{"id": "p21", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 8.9, "n_claims": 14, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p21", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.3, "n_claims": 15, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p22", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 5.6, "n_claims": 14, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p22", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 11.6, "n_claims": 12, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p22", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 8.5, "n_claims": 11, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p20", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 11.1, "n_claims": 14, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p20", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 11.1, "n_claims": 12, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p20", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.7, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p23", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 13.6, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p23", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 7.1, "n_claims": 11, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p23", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.9, "n_claims": 11, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p24", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 10.2, "n_claims": 15, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p24", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 12.0, "n_claims": 10, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p24", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 7.8, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p25", "channel": "mls", "checker": "gemini-3.8-flash", "changed": true, "seconds": 28.4, "n_claims": 14, "flagged_before": ["fully renovated in 2023", "comprehensive 2023 renovation"], "flagged_after": [], "rewritten": true, "wording": []}
+{"id": "p25", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": true, "seconds": 33.8, "n_claims": 9, "flagged_before": ["Fully renovated in 2023"], "flagged_after": [], "rewritten": true, "wording": []}
+{"id": "p25", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 8.0, "n_claims": 14, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p26", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 7.7, "n_claims": 14, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p26", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.0, "n_claims": 10, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p26", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 3.5, "n_claims": 12, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p27", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 21.8, "n_claims": 17, "flagged_before": ["sweeping views of the surrounding cityscape"], "flagged_after": ["sweeping views of the surrounding cityscape"], "rewritten": false, "wording": []}
+{"id": "p27", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 12.4, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p27", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 12.3, "n_claims": 15, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p29", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 5.5, "n_claims": 23, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p29", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.8, "n_claims": 14, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p29", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 6.1, "n_claims": 14, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p28", "channel": "mls", "checker": "gemini-3.8-flash", "changed": false, "seconds": 10.2, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p28", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.2, "n_claims": 11, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p28", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.2, "n_claims": 10, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p30", "channel": "mls", "checker": "gemini-3.8-flash", "changed": true, "seconds": 38.9, "n_claims": 12, "flagged_before": ["places you within reach of local transit"], "flagged_after": [], "rewritten": true, "wording": []}
+{"id": "p30", "channel": "instagram", "checker": "gemini-3.8-flash", "changed": false, "seconds": 9.6, "n_claims": 12, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}
+{"id": "p30", "channel": "email", "checker": "gemini-3.8-flash", "changed": false, "seconds": 10.0, "n_claims": 13, "flagged_before": [], "flagged_after": [], "rewritten": false, "wording": []}

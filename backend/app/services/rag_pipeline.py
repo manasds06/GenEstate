@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models.knowledge import DocType
-from app.services.gemini import AIServiceError, ai_error, client
+from app.services.gemini import AIServiceError, ai_error, client, warn_if_rerouted
 from app.services.knowledge_base import retrieve
 
 logger = logging.getLogger("genestate.rag_pipeline")
@@ -271,6 +271,7 @@ async def generate_with_context(
             ),
         )
 
+        warn_if_rerouted(settings.GEMINI_MODEL, response)
         generated_text = (response.text or "").strip()
         if not generated_text:  # blocked by a safety filter, or cut off while thinking
             raise AIServiceError(

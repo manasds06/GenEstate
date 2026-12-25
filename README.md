@@ -18,7 +18,7 @@ GenEstate helps Ontario real estate agents market a listing. Enter the facts abo
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
 | Backend | Python 3.11 or 3.12, FastAPI, async SQLAlchemy |
 | Data | PostgreSQL with pgvector; Supabase for sign-in and image storage |
-| AI | Gemini 2.5 Flash (text), Gemini 2.5 Flash Image (staging), `gemini-embedding-001` |
+| AI | Gemini 3.5 Flash-Lite (text), Gemini 3.8 Flash (claim check), Gemini 2.5 Flash Image (staging), `gemini-embedding-001` |
 
 ## Try it without any accounts
 
@@ -80,7 +80,9 @@ The backend tests start their own PostgreSQL and use the same stand-ins as above
 
 ## How accurate is the copy?
 
-The eval writes copy for 30 made-up properties (90 pieces) and has a stronger model, Gemini 3.1 Pro, label every factual claim.
+Two evals on made-up properties, with Gemini 3.1 Pro labelling every factual claim. Details, limits and next steps are in [docs/CLAIM_CHECK.md](docs/CLAIM_CHECK.md).
+
+**November 2026, Gemini 2.5 Flash writing, 30 properties.** Telling the model to treat example listings as style only did most of the work.
 
 | Version | Unsupported claims | 95% interval |
 |---|---|---|
@@ -88,15 +90,15 @@ The eval writes copy for 30 made-up properties (90 pieces) and has a stronger mo
 | Prompt that treats examples as style only | 1.6% (18 of 1,101) | 0.8–2.5% |
 | That prompt plus check and rewrite | 1.5% (16 of 1,071) | 0.7–2.4% |
 
-Most of the gain comes from the prompt. The last two intervals overlap, so this eval does not show that rewriting helps further.
+**December 2026, Gemini 3.5 Flash-Lite writing, 15 properties held out from prompt changes.** Google retired 2.5 Flash on December 1. This test applied check and rewrite to the same 45 drafts, so it measures that step alone.
 
-Limits:
+| Checker | Real unsupported claims left | Median time added per listing |
+|---|---|---|
+| None | 10 | – |
+| Gemini 3.5 Flash-Lite | 7 | 1 s |
+| Gemini 3.8 Flash (now the default) | 4 | 11 s |
 
-- The judge was compared with 80 blind labels from another AI model, not a person.
-- The judge's rules were tuned on the same 90 pieces, so these are not held-out results.
-- The live app checks with Gemini 2.5 Flash, a weaker judge than the eval's. It has missed invented remarks about local demand, so read the copy before publishing.
-
-Code and saved results are in [backend/evals](backend/evals).
+The second test is small, and its labels come from an AI judge, not a person. Some unsupported claims still get through, so read the copy before publishing.
 
 ## Layout
 

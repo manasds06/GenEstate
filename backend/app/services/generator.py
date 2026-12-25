@@ -366,7 +366,7 @@ def _format_property_data(listing: ListingInput) -> str:
     return "\n".join(lines)
 
 
-SIGNOFF_FACTS = "Listing agent: [Agent Name]\nBrokerage: [Brokerage]"
+SIGNOFF_FACTS = "Listing agent (represents the seller, wrote this copy): [Agent Name]\nBrokerage: [Brokerage]"
 
 
 def check_facts(listing: ListingInput, market_context: str) -> str:

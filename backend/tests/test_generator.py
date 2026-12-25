@@ -26,3 +26,27 @@ def test_email_subject_and_body(line):
 ])
 def test_normalize_city(address, city):
     assert normalize_city(address) == city
+
+
+def test_a_model_swapped_by_google_is_reported_once(caplog):
+    from types import SimpleNamespace
+
+    from app.services import gemini
+
+    gemini._rerouted.clear()
+    for served in ("gemini-x-flash", "gemini-x-flash-001", None):
+        gemini.warn_if_rerouted("gemini-x-flash", SimpleNamespace(model_version=served))
+    assert not caplog.records
+    for _ in range(2):
+        gemini.warn_if_rerouted("gemini-x-flash", SimpleNamespace(model_version="gemini-y-flash-lite"))
+    assert len(caplog.records) == 1 and "gemini-y-flash-lite" in caplog.text
+
+
+def test_same_model_with_a_different_tier_counts_as_swapped(caplog):
+    from types import SimpleNamespace
+
+    from app.services import gemini
+
+    gemini._rerouted.clear()
+    gemini.warn_if_rerouted("gemini-3.5-flash", SimpleNamespace(model_version="gemini-3.5-flash-lite"))
+    assert caplog.records

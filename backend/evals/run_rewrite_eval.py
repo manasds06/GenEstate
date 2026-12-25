@@ -20,7 +20,7 @@ import asyncio
 import json
 import time
 
-from evals.run_claim_eval import CHANNELS, RESULTS, ROOT, genai, generator, market_snapshot, retry, settings
+from evals.run_claim_eval import CHANNELS, RESULTS, ROOT, facts_for, genai, retry, settings
 
 from app.models.listing import ListingInput
 from app.services.claim_checker import check_and_fix
@@ -37,7 +37,7 @@ async def run(args) -> None:
 
     async def one(draft: dict, ch: str):
         listing = ListingInput(**{k: v for k, v in props[draft["id"]].items() if k != "id"})
-        facts = generator.check_facts(listing, "\n\n[CURRENT MARKET DATA]\n" + market_snapshot())
+        facts = facts_for(listing)
         async with sem:
             start = time.time()
             r = await retry(check_and_fix, draft[ch], listing, facts, client=client, model=args.checker,
