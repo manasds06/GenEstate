@@ -120,9 +120,8 @@ async def retry(fn, *a, tries=4, **kw):
 
 
 def facts_for(listing: ListingInput) -> str:
-    """Exactly what the generator showed the model as facts."""
-    return (generator._format_property_data(listing)
-            + "\n\n[CURRENT MARKET DATA]\n" + market_snapshot())
+    """The same facts the app's own check uses."""
+    return generator.check_facts(listing, "\n\n[CURRENT MARKET DATA]\n" + market_snapshot())
 
 
 async def generate_all(props, out: Path, conc: int) -> list[dict]:
@@ -151,7 +150,7 @@ async def generate_all(props, out: Path, conc: int) -> list[dict]:
     return await asyncio.gather(*(one(p) for p in props))
 
 
-async def judge_all(props, gens, out: Path, model: str, conc: int) -> list[dict]:
+async def judge_all(props, gens, out: Path, model: str, conc: int, channels=CHANNELS) -> list[dict]:
     """Judge every output. Each result is appended as it lands, so a run cut
     short (quota, crash) resumes where it stopped instead of starting over."""
     client = genai.Client(api_key=settings.GOOGLE_API_KEY)
@@ -174,7 +173,7 @@ async def judge_all(props, gens, out: Path, model: str, conc: int) -> list[dict]
                 f.write(json.dumps(row) + "\n")
             return row
 
-    rows = await asyncio.gather(*(one(g, ch) for g in gens for ch in CHANNELS))
+    rows = await asyncio.gather(*(one(g, ch) for g in gens for ch in channels))
     # Rewrite in a stable order once everything is in.
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     return rows
@@ -243,6 +242,8 @@ async def main(argv=None) -> int:
     ap.add_argument("--tag", required=True, help="name for this run, e.g. baseline")
     ap.add_argument("--judge-model", default="gemini-3.1-pro-preview")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--offset", type=int, default=0, help="skip the first N properties")
+    ap.add_argument("--channels", nargs="+", default=CHANNELS, choices=CHANNELS, help="judge only these")
     ap.add_argument("--judge-only", action="store_true")
     ap.add_argument("--gen-tag", default="", help="judge-only: reuse another run's copy, e.g. baseline")
     ap.add_argument("--gen-only", action="store_true", help="generate and cache copy, skip judging")
@@ -250,6 +251,7 @@ async def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     props = [json.loads(l) for l in (ROOT / "properties.jsonl").read_text().splitlines() if l.strip()]
+    props = props[args.offset:]
     if args.limit:
         props = props[: args.limit]
     RESULTS.mkdir(exist_ok=True)
@@ -269,9 +271,9 @@ async def main(argv=None) -> int:
         if args.gen_only:
             return 0
 
-    print(f"Judging {len(gens) * len(CHANNELS)} outputs with {args.judge_model}…", flush=True)
+    print(f"Judging {len(gens) * len(args.channels)} outputs with {args.judge_model}…", flush=True)
     rows = await judge_all(props, gens, RESULTS / f"claims-{args.tag}.jsonl",
-                           args.judge_model, args.concurrency)
+                           args.judge_model, args.concurrency, args.channels)
     summary = {"tag": args.tag, "generator_model": settings.GEMINI_MODEL,
                "judge_model": args.judge_model, **summarize(rows)}
     (RESULTS / f"summary-{args.tag}.json").write_text(json.dumps(summary, indent=2))

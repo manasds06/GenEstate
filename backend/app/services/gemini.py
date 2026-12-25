@@ -7,6 +7,7 @@ on. Raw API errors go to the log, never to the browser.
 """
 
 import logging
+import re
 
 import httpx
 from google import genai
@@ -35,6 +36,23 @@ client = genai.Client(
         retry_options=types.HttpRetryOptions(attempts=2, http_status_codes=[500, 502, 503, 504]),
     ),
 )
+
+
+_rerouted: set[str] = set()
+
+
+def warn_if_rerouted(requested: str, response) -> None:
+    """
+    Google answers calls to a retired model with a different one, without an
+    error. Say so once per model: output quality and evals no longer match.
+    """
+    served = (getattr(response, "model_version", None) or "").removeprefix("models/")
+    # "gemini-x-flash-001" is a version of "gemini-x-flash"; "gemini-x-flash-lite" is another model.
+    same = re.fullmatch(re.escape(requested) + r"(-\d+)?", served) or requested.endswith("-latest")
+    if served and not same and requested not in _rerouted:
+        _rerouted.add(requested)
+        logger.warning(f"Asked for {requested} but Google answered with {served}. "
+                       "The requested model may be retired: update the model settings in .env.")
 
 
 def ai_error(e: Exception, action: str) -> AIServiceError:

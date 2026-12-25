@@ -30,7 +30,7 @@ settings = get_settings()
 IMAGE_MODEL = settings.IMAGE_MODEL
 
 # The vision model for room detection (regular Gemini works for vision)
-VISION_MODEL = settings.GEMINI_MODEL  # gemini-2.5-flash — supports vision
+VISION_MODEL = settings.GEMINI_MODEL
 
 
 # =============================================================================

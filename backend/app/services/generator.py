@@ -260,9 +260,7 @@ async def generate_listing_content(
     email_text = _ensure_signoff(email_response.generated_text, listing)
     claim_check = None
     if settings.CLAIM_CHECK_ENABLED:
-        # The sign-off is the realtor's own identity, so it is a fact here:
-        # otherwise the judge flags their name and pays for a needless rewrite.
-        facts = f"{property_data}\n{_fill_signoff(SIGNOFF_FACTS, listing)}{market_context}"
+        facts = check_facts(listing, market_context)
         try:
             results = await asyncio.gather(*(
                 check_and_fix(text, listing, facts,
@@ -368,7 +366,16 @@ def _format_property_data(listing: ListingInput) -> str:
     return "\n".join(lines)
 
 
-SIGNOFF_FACTS = "Listing agent: [Agent Name]\nBrokerage: [Brokerage]"
+SIGNOFF_FACTS = "Listing agent (represents the seller, wrote this copy): [Agent Name]\nBrokerage: [Brokerage]"
+
+
+def check_facts(listing: ListingInput, market_context: str) -> str:
+    """
+    What the claim check may treat as true. The sign-off is the realtor's own
+    identity, so it is included: otherwise the judge flags their name and pays
+    for a needless rewrite.
+    """
+    return f"{_format_property_data(listing)}\n{_fill_signoff(SIGNOFF_FACTS, listing)}{market_context}"
 
 
 def _fill_signoff(text: str, listing: ListingInput) -> str:

@@ -1,0 +1,37 @@
+{
+  "tag": "lite-old-prompt",
+  "generator_model": "gemini-3.5-flash-lite",
+  "judge_model": "gemini-3.1-pro-preview",
+  "n_properties": 15,
+  "n_outputs": 15,
+  "n_claims": 174,
+  "n_placeholders_excluded": 6,
+  "flagged_rate": 0.022988505747126436,
+  "flagged_rate_ci95": [
+    0.0,
+    0.055865921787709494
+  ],
+  "outputs_with_any_flag": 0.13333333333333333,
+  "verdicts": {
+    "supported": 170,
+    "unsupported": 4
+  },
+  "flagged_by_kind": {
+    "market": 3,
+    "other": 1
+  },
+  "by_channel": {
+    "mls": {
+      "flagged_rate": 0.0,
+      "outputs_with_any_flag": 0.0
+    },
+    "instagram": {
+      "flagged_rate": 0.0,
+      "outputs_with_any_flag": 0.0
+    },
+    "email": {
+      "flagged_rate": 0.022988505747126436,
+      "outputs_with_any_flag": 0.13333333333333333
+    }
+  }
+}

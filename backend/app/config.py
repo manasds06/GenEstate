@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     # -------------------------------------------------------------------------
     GOOGLE_API_KEY: str
     EMBEDDING_MODEL: str = "models/gemini-embedding-001"
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     IMAGE_MODEL: str = "gemini-2.5-flash-image"
     GEMINI_TIMEOUT_SECONDS: int = 90        # per call; a hung call must not hang the page
 
@@ -67,7 +67,9 @@ class Settings(BaseSettings):
     # Claim check: verify generated copy against the input facts and rewrite
     # any unsupported claims before returning it (see services/claim_checker.py)
     CLAIM_CHECK_ENABLED: bool = True
-    CLAIM_CHECK_MODEL: str = "gemini-2.5-flash"
+    # A stronger model than the writer: Flash-Lite misses most of its own
+    # mistakes (docs/CLAIM_CHECK.md).
+    CLAIM_CHECK_MODEL: str = "gemini-3.8-flash"
 
     # -------------------------------------------------------------------------
     # Market Data Pipeline
