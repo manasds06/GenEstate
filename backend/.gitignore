@@ -38,3 +38,8 @@ evals/.cache/
 .localdb/
 .pytest_cache/
 evals/judge_data/examples.jsonl
+
+# Training environment and weights for the local judge
+.venv-judge/
+evals/judge_data/model/
+evals/judge_data/label_claims.html

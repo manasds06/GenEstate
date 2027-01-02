@@ -43,22 +43,36 @@ The email prompt asked for "one specific data point (price, market stat, days on
 
 ## Proposal: enough negative examples for a local judge
 
-### Progress
+### Result, January 2027: better than untrained, not good enough to use
 
-Started 2026-12-24; code and data are in `backend/evals/judge_data`. No training yet.
+All 600 pieces are judged. A small entailment model (`cross-encoder/nli-deberta-v3-small`) was trained on a laptop with no API calls. Each run, its epoch and its threshold were chosen on the 20 validation homes, then scored once on the 40 test homes: 592 sentences, 30 of them flagged by Gemini 3.1 Pro.
 
-- **Done:** 200 properties, split before any copy was written. 32 of the 40 test homes have a feature that never appears in train. Copy is written for every property.
-- **Done:** examples from the old data, all in train: 1,386 made by changing facts, 334 controls (a different fact deleted, so the sentence is still supported), and 1,746 judged sentences, 85 of them flagged.
-- **Checked:** Gemini 3.1 Pro labelled 80 of the made examples without seeing our labels and agreed on 78. One disagreement was fair and that case is now excluded. This is another AI model, not a person.
-- **Started:** 10 of 40 test listings judged: 8 of 407 claims flagged (2.0%).
-- **Left:** 570 pieces to judge at one Pro call each (about 6 days), then the human labels.
+| Model | Validation: caught / flagged | Test: caught / flagged | Test average precision |
+|---|---|---|---|
+| Untrained | 10 of 12 / 122 | 19 of 30 / 251 | 0.08 |
+| Made-up errors only | 1 of 12 / 1 | 0 of 30 / 1 | 0.10 |
+| Made-up and real errors | 10 of 12 / 11 | 15 of 30 / 28 | 0.60 |
 
-From `backend/`, each day until `status` shows everything judged:
+- **The target was missed.** It was 90% precision. The best model reached 54% on the test homes (95% interval 32% to 73%) and caught 50% (31% to 69%), so the app keeps its current checker. Validation looked much better than test; with 12 errors it was too small to trust.
+- **Real errors are what taught it.** With only removed facts and changed numbers it learned to spot those and almost nothing the writer really gets wrong. By the rule below, that approach stops here. Training saw 281 sentences with real errors, 85 of them from the earlier evals.
+- **It learned recurring phrases.** It catches "fully renovated", "moves quickly" and "throughout". It misses "built-in" added to a wine fridge or sauna, "open layout" and "quiet neighborhood".
+- **Some of the 13 false alarms look like the judge's misses.** One is "properties of this caliber move fast", which Pro flagged in other pieces. They still count as false alarms here.
+- **Not compared with 3.8 Flash** on these homes, because that needs paid calls.
+- **Still to do:** a person labels 150 test claims. Until then every label here comes from an AI.
+
+Numbers: `backend/evals/judge_data/local_judge_results.json`. Weights are not in the repository. From `backend/`:
 
 ```bash
-python -m evals.judge_data.run daily   # up to 105 Pro calls: test, then val, then train
 python -m evals.judge_data.build_examples
+uv venv --python 3.12 .venv-judge
+uv pip install --python .venv-judge/bin/python torch transformers sentencepiece protobuf scikit-learn
+.venv-judge/bin/python -m evals.judge_data.train_local train --tag all --data all   # about 30 minutes on an M5
+.venv-judge/bin/python -m evals.judge_data.train_local test --tag all
+python -m evals.judge_data.human_labels make    # the labelling page
+python -m evals.judge_data.human_labels score
 ```
+
+Gemini 3.1 Pro labelled 80 of the made examples without seeing our labels and agreed on 78. That is another AI model, not a person.
 
 ### Plan
 
