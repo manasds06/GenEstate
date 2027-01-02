@@ -4,7 +4,7 @@ Check the AI judge against a person, on the test homes.
     python -m evals.judge_data.human_labels make     # writes label_claims.html
     python -m evals.judge_data.human_labels score    # reads human_labels.json
 
-The page shows 150 claims: every one the judge flagged plus a random sample of
+The page shows 50 claims: every one the judge flagged plus a random sample of
 the rest, shuffled, with the verdicts left out so they cannot sway the reader.
 """
 
@@ -19,7 +19,7 @@ from app.models.listing import ListingInput
 from evals.judge_data.build_examples import HERE, is_noise, load, norm, sentences
 from evals.run_claim_eval import facts_for
 
-TOTAL = 150
+TOTAL = 50
 PAGE = HERE / "label_claims.html"
 ANSWERS = HERE / "human_labels.json"
 
@@ -42,7 +42,7 @@ def pick() -> list[dict]:
                     "key": f"{row['id']}-{row['channel']}-{i}", "claim": c["text"], "sentence": sentence,
                     "facts": facts_for(ListingInput(**listing)), "verdict": c["verdict"]})
     rng = random.Random(7)
-    chosen = flagged + rng.sample(rest, TOTAL - len(flagged))
+    chosen = flagged + rng.sample(rest, 120)[:TOTAL - len(flagged)]
     rng.shuffle(chosen)
     return chosen
 

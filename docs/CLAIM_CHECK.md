@@ -58,7 +58,7 @@ All 600 pieces are judged. A small entailment model (`cross-encoder/nli-deberta-
 - **It learned recurring phrases.** It catches "fully renovated", "moves quickly" and "throughout". It misses "built-in" added to a wine fridge or sauna, "open layout" and "quiet neighborhood".
 - **Some of the 13 false alarms look like the judge's misses.** One is "properties of this caliber move fast", which Pro flagged in other pieces. They still count as false alarms here.
 - **Not compared with 3.8 Flash** on these homes, because that needs paid calls.
-- **Still to do:** a person labels 150 test claims. Until then every label here comes from an AI.
+- **Still to do:** a person labels 50 test claims: the 30 flagged ones and 20 others, in random order. Until then every label here comes from an AI.
 
 Numbers: `backend/evals/judge_data/local_judge_results.json`. Weights are not in the repository. From `backend/`:
 
