@@ -122,9 +122,13 @@ def train(tag: str, data: str, epochs: int, lr: float, size: int, seed: int) -> 
     for epoch in range(1, epochs + 1):
         model.train()
         for b in batches(rows, size, rng):
-            y = torch.tensor([float(r["label"] == "flagged") for r in b], device=DEVICE)
-            loss = torch.nn.functional.binary_cross_entropy_with_logits(flag_logit(model, tok, b), y)
-            loss.backward()
+            loss = 0.0
+            for part in (b[i:i + 8] for i in range(0, len(b), 8)):  # same gradient, half the memory
+                y = torch.tensor([float(r["label"] == "flagged") for r in part], device=DEVICE)
+                part_loss = torch.nn.functional.binary_cross_entropy_with_logits(
+                    flag_logit(model, tok, part), y, reduction="sum") / len(b)
+                part_loss.backward()
+                loss += part_loss.item()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
             sched.step()
@@ -133,7 +137,7 @@ def train(tag: str, data: str, epochs: int, lr: float, size: int, seed: int) -> 
             if step % 20 == 0 and DEVICE == "mps":
                 torch.mps.empty_cache()
             if step in (20, 100) or step % 250 == 0:
-                print(f"  step {step}/{steps} loss {loss.item():.3f} {time.time() - start:.0f}s", flush=True)
+                print(f"  step {step}/{steps} loss {loss:.3f} {time.time() - start:.0f}s", flush=True)
         preds = predict(model, tok, val)
         log.append({"epoch": epoch, "val_ap": ap(preds)})
         print(f"  epoch {epoch}: val AP {log[-1]['val_ap']:.3f} {at(preds, best_threshold(preds))}", flush=True)
@@ -164,5 +168,6 @@ if __name__ == "__main__":
         tok, model = load_model(where if (where / "config.json").exists() else BASE)
         preds = predict(model, tok, examples(split))
         save(a.tag, f"{split}.json", preds)
-        t = json.loads((HERE / "model" / a.tag / "run.json").read_text())["threshold"] if split == "test" else best_threshold(preds)
+        # Always the validation threshold: never one tuned on the test homes.
+        t = best_threshold(json.loads((HERE / "model" / a.tag / "val.json").read_text()))
         print(f"{a.tag} {split}: AP {ap(preds):.3f}, threshold {t:.3f}, {at(preds, t)}")

@@ -1,0 +1,78 @@
+{
+  "base": "cross-encoder/nli-deberta-v3-small",
+  "test": "592 sentences from 40 held-out homes, 30 flagged by Gemini 3.1 Pro",
+  "threshold": "chosen on 20 validation homes",
+  "runs": {
+    "untrained": {
+      "threshold": 0.9579,
+      "val": {
+        "ap": 0.062,
+        "flagged": 122,
+        "correct": 10,
+        "real": 12,
+        "precision": 0.08196721311475409,
+        "recall": 0.8333333333333334
+      },
+      "test": {
+        "ap": 0.082,
+        "flagged": 251,
+        "correct": 19,
+        "real": 30,
+        "precision": 0.07569721115537849,
+        "recall": 0.6333333333333333
+      }
+    },
+    "made": {
+      "threshold": 0.9993,
+      "val": {
+        "ap": 0.142,
+        "flagged": 1,
+        "correct": 1,
+        "real": 12,
+        "precision": 1.0,
+        "recall": 0.08333333333333333
+      },
+      "test": {
+        "ap": 0.1,
+        "flagged": 1,
+        "correct": 0,
+        "real": 30,
+        "precision": 0.0,
+        "recall": 0.0
+      }
+    },
+    "all": {
+      "threshold": 0.8976,
+      "val": {
+        "ap": 0.834,
+        "flagged": 11,
+        "correct": 10,
+        "real": 12,
+        "precision": 0.9090909090909091,
+        "recall": 0.8333333333333334
+      },
+      "test": {
+        "ap": 0.604,
+        "flagged": 28,
+        "correct": 15,
+        "real": 30,
+        "precision": 0.5357142857142857,
+        "recall": 0.5
+      }
+    }
+  },
+  "all_test_ci95_by_home": {
+    "precision": [
+      0.323,
+      0.731
+    ],
+    "recall": [
+      0.312,
+      0.69
+    ],
+    "ap": [
+      0.386,
+      0.772
+    ]
+  }
+}
