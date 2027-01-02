@@ -45,7 +45,7 @@
 
   function show() {
     const c = claims[at];
-    const done = Object.keys(answers).length;
+    const done = claims.filter((x) => answers[x.key]).length;
     $("count").textContent = done === claims.length ? "All done. Download your answers." : `Claim ${at + 1} of ${claims.length}, ${done} answered`;
     $("facts").textContent = c.facts;
     const box = $("sentence");
